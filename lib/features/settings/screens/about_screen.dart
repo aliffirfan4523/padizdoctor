@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../../core/theme/look.dart';
 import '../../../core/widgets/avatar_header.dart';
 import '../../../core/widgets/look_widgets.dart';
+import '../../../core/widgets/status_bar_cover.dart';
 
 const appVersion = '2.0';
 
@@ -22,7 +23,7 @@ class AboutScreen extends StatelessWidget {
           ]),
         );
     return Scaffold(
-      body: ListView(
+      body: StatusBarCover(child: ListView(
         padding: const EdgeInsets.only(bottom: 34),
         children: [
           AvatarHeader(CircleAvatar(
@@ -60,7 +61,7 @@ class AboutScreen extends StatelessWidget {
             ),
           ),
         ],
-      ),
+      )),
     );
   }
 }

@@ -14,6 +14,10 @@ import 'features/settings/services/settings_service.dart';
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
 
+  // The screens are designed for an upright phone.
+  await SystemChrome.setPreferredOrientations(
+      [DeviceOrientation.portraitUp, DeviceOrientation.portraitDown]);
+
   LicenseRegistry.addLicense(() async* {
     yield LicenseEntryWithLineBreaks(['Figtree'],
         await rootBundle.loadString('assets/fonts/Figtree-OFL.txt'));

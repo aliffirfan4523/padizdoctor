@@ -74,6 +74,16 @@ void main() {
     expect(find.text('result 7'), findsOneWidget);
   });
 
+  testWidgets('a photo too dark to judge is not saved', (tester) async {
+    await open(tester,
+        (_) async => DetectionOutcome([], 400, 300, 5, 5, brightness: 8));
+    await tester.tap(find.text('Find disease'));
+    await settle(tester);
+    expect(find.text('This photo is too dark'), findsOneWidget);
+    expect(find.text('Scan anyway'), findsNothing);
+    expect(saved, 0);
+  });
+
   testWidgets('a cancelled check saves nothing', (tester) async {
     final answer = Completer<DetectionOutcome>();
     await open(tester, (_) => answer.future);

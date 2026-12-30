@@ -17,13 +17,23 @@ const _labels = [
 /// A photo below this sharpness is reported as blurry if nothing is found.
 const blurThreshold = 100.0;
 
+/// A photo darker than this on average (0 to 255) is too dark to judge.
+const darkThreshold = 30.0;
+
 class DetectionOutcome {
   final List<BoundingBoxes> detections;
   final int width, height;
   final double sharpness, processingTimeMs;
 
+  /// Average brightness of the photo, 0 to 255.
+  final double brightness;
+
   DetectionOutcome(this.detections, this.width, this.height, this.sharpness,
-      this.processingTimeMs);
+      this.processingTimeMs,
+      {this.brightness = 255});
+
+  /// A very dark photo with nothing found says nothing about the leaf.
+  bool get isTooDark => detections.isEmpty && brightness < darkThreshold;
 
   /// Blur only matters when nothing was found: the model reads some soft
   /// photos correctly, and those shouldn't be turned away.
@@ -58,7 +68,8 @@ class DiseaseDetector {
       try {
         final values = (await output.asFlattenedList()).cast<num>();
         return DetectionOutcome(decodeBoxes(values, prepared), prepared.width,
-            prepared.height, prepared.sharpness, elapsed);
+            prepared.height, prepared.sharpness, elapsed,
+            brightness: prepared.brightness);
       } finally {
         await output.dispose();
       }
@@ -71,9 +82,10 @@ class DiseaseDetector {
 class PreparedPhoto {
   final Float32List pixels;
   final int width, height, padX, padY;
-  final double scale, sharpness;
+  final double scale, sharpness, brightness;
   PreparedPhoto(this.pixels, this.width, this.height, this.padX, this.padY,
-      this.scale, this.sharpness);
+      this.scale, this.sharpness,
+      {this.brightness = 255});
 }
 
 /// Turns the photo upright, measures sharpness, and fits it in a square with
@@ -105,7 +117,17 @@ PreparedPhoto preparePhoto(Uint8List bytes) {
           width: w, height: h, interpolation: img.Interpolation.average)
       : photo;
   return PreparedPhoto(pixels, photo.width, photo.height, padX, padY, scale,
-      _sharpness(forSharpness));
+      _sharpness(forSharpness),
+      brightness: _brightness(forSharpness));
+}
+
+double _brightness(img.Image photo) {
+  var sum = 0.0;
+  for (final p in photo) {
+    sum +=
+        (0.299 * p.r + 0.587 * p.g + 0.114 * p.b) * 255 / p.maxChannelValue;
+  }
+  return sum / (photo.width * photo.height);
 }
 
 /// Variance of the Laplacian: low when a photo has few sharp edges.

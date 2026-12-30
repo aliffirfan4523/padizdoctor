@@ -10,6 +10,7 @@ import '../../auth/screens/set_password_screen.dart';
 import '../../auth/services/auth_service.dart';
 import '../services/user_service.dart';
 import 'my_profile.dart';
+import '../../../core/widgets/status_bar_cover.dart';
 
 /// Asks for a new name and saves it. Returns it, or null.
 Future<String?> editName(BuildContext context, String current) async {
@@ -112,7 +113,7 @@ class _AccountScreenState extends State<AccountScreen> {
     final googleOnly = widget.googleOnly ?? AuthService.instance.isGoogleOnly;
 
     return Scaffold(
-      body: ListView(
+      body: StatusBarCover(child: ListView(
         padding: const EdgeInsets.only(bottom: 34),
         children: [
           const AvatarHeader(PersonAvatar()),
@@ -151,7 +152,7 @@ class _AccountScreenState extends State<AccountScreen> {
               danger: true,
               onTap: _signOut),
         ],
-      ),
+      )),
     );
   }
 }

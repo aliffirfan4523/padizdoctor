@@ -9,6 +9,7 @@ import '../../guide/screens/disease_guide.dart';
 import '../../settings/screens/about_screen.dart';
 import '../../settings/services/settings_controller.dart';
 import 'account_screen.dart';
+import '../../../core/widgets/status_bar_cover.dart';
 
 /// The Settings page of the menu.
 class MyProfile extends StatefulWidget {
@@ -58,7 +59,7 @@ class _MyProfileState extends State<MyProfile> {
           child: Text(text, style: look.section),
         );
 
-    return ListView(
+    return StatusBarCover(child: ListView(
       padding: const EdgeInsets.only(bottom: 44),
       children: [
         const AvatarHeader(PersonAvatar()),
@@ -113,7 +114,7 @@ class _MyProfileState extends State<MyProfile> {
             subtitle: 'Version $appVersion',
             onTap: () => _push(const AboutScreen())),
       ],
-    );
+    ));
   }
 }
 

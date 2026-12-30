@@ -6,6 +6,7 @@ import '../../../core/theme/look.dart';
 import '../../../core/widgets/form_page.dart';
 import '../../../core/widgets/look_widgets.dart';
 import '../../../model/model.dart';
+import '../../../core/widgets/status_bar_cover.dart';
 
 /// Welcome, shown once on a new phone.
 class IntroPage extends StatelessWidget {
@@ -35,7 +36,7 @@ class IntroPage extends StatelessWidget {
     return AnnotatedRegion<SystemUiOverlayStyle>(
       value: SystemUiOverlayStyle.light,
       child: Scaffold(
-        body: LayoutBuilder(
+        body: StatusBarCover(child: LayoutBuilder(
           builder: (context, constraints) => SingleChildScrollView(
             child: Column(children: [
               Stack(children: [
@@ -78,7 +79,7 @@ class IntroPage extends StatelessWidget {
               ),
             ]),
           ),
-        ),
+        )),
       ),
     );
   }

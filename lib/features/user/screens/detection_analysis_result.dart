@@ -20,6 +20,7 @@ import '../../camera_gallery/screens/scan_tips.dart';
 import '../../guide/screens/disease_guide.dart';
 import '../services/my_history_service.dart';
 import '../widgets/DiagnosticReportCard.dart';
+import '../../../core/widgets/status_bar_cover.dart';
 
 class AnalysisResultsScreen extends StatefulWidget {
   final String recordId;
@@ -310,7 +311,7 @@ class _ResultViewState extends State<ResultView> {
       value: SystemUiOverlayStyle.light,
       child: Scaffold(
         backgroundColor: look.panel,
-        body: LayoutBuilder(
+        body: StatusBarCover(child: LayoutBuilder(
           builder: (context, screen) => SingleChildScrollView(
             child: ConstrainedBox(
               constraints: BoxConstraints(minHeight: screen.maxHeight),
@@ -366,7 +367,7 @@ class _ResultViewState extends State<ResultView> {
               ),
             ),
           ),
-        ),
+        )),
       ),
     );
   }

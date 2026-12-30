@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 
 import '../theme/look.dart';
 import 'look_widgets.dart';
+import 'status_bar_cover.dart';
 
 const _fieldPhoto = 'assets/images/field.jpg';
 
@@ -28,7 +29,7 @@ class FormPage extends StatelessWidget {
     return AnnotatedRegion<SystemUiOverlayStyle>(
       value: SystemUiOverlayStyle.light,
       child: Scaffold(
-        body: CustomScrollView(slivers: [
+        body: StatusBarCover(child: CustomScrollView(slivers: [
           SliverToBoxAdapter(
             child: PhotoHeader(
               minHeight: headerHeight + top,
@@ -60,7 +61,7 @@ class FormPage extends StatelessWidget {
               ),
             ),
           ),
-        ]),
+        ])),
       ),
     );
   }

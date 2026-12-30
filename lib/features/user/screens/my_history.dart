@@ -7,6 +7,7 @@ import '../../camera_gallery/screens/scan_tips.dart';
 import '../services/my_history_service.dart';
 import '../services/scan_summary.dart';
 import '../widgets/scan_tile.dart';
+import '../../../core/widgets/status_bar_cover.dart';
 
 class MyHistory extends StatefulWidget {
   const MyHistory({super.key, required this.currentUserId});
@@ -125,7 +126,7 @@ class _HistoryViewState extends State<HistoryView> {
     return Column(children: [
       if (selected != null) _selectionBar(context, picked.length, shown),
       Expanded(
-        child: ListView(
+        child: StatusBarCover(enabled: selected == null, child: ListView(
           padding: const EdgeInsets.only(bottom: 44),
           children: [
             if (selected == null)
@@ -197,7 +198,7 @@ class _HistoryViewState extends State<HistoryView> {
                 ..._groups(context, shown),
             ],
           ],
-        ),
+        )),
       ),
       if (selected != null)
         Container(

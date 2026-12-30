@@ -15,7 +15,7 @@ import '../services/gallery_service.dart';
 import 'edit_photo.dart';
 import 'photo_page.dart';
 
-enum _Step { ready, checking, blurry, failed }
+enum _Step { ready, checking, dark, blurry, failed }
 
 /// Shows the photo, checks it on this phone, and opens the result.
 class ReviewCapturePage extends StatefulWidget {
@@ -54,7 +54,9 @@ class _ReviewCapturePageState extends State<ReviewCapturePage> {
       final outcome = await widget.detect(_photo);
       if (!mounted || run != _run) return;
       _outcome = outcome;
-      if (outcome.isTooBlurry) {
+      if (outcome.isTooDark) {
+        setState(() => _step = _Step.dark);
+      } else if (outcome.isTooBlurry) {
         setState(() => _step = _Step.blurry);
       } else {
         await _save(run);
@@ -159,6 +161,16 @@ class _ReviewCapturePageState extends State<ReviewCapturePage> {
                     'This happens on your phone, without internet.'),
               ),
               BigButton('Cancel', kind: ButtonKind.soft, onTap: _cancel),
+            ],
+          // No "Scan anyway": it could only report no disease.
+          _Step.dark => [
+              _warning(look, Icons.dark_mode_rounded, 'This photo is too dark',
+                  'The leaf cannot be seen well enough to check it.'),
+              Text('Take it in daylight or turn on the flash.',
+                  style: look.bodyText),
+              const SizedBox(height: 22),
+              BigButton('Take another photo',
+                  icon: Icons.refresh_rounded, onTap: _back),
             ],
           _Step.blurry => [
               _warning(look, Icons.blur_on_rounded, 'This photo is blurry',

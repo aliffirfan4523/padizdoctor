@@ -10,6 +10,7 @@ import '../../guide/screens/disease_guide.dart';
 import '../../user/services/my_history_service.dart';
 import '../../user/services/scan_summary.dart';
 import '../../user/widgets/scan_tile.dart';
+import '../../../core/widgets/status_bar_cover.dart';
 
 class HomepageScreens extends StatefulWidget {
   final Map user;
@@ -53,7 +54,7 @@ class HomeView extends StatelessWidget {
     final look = Look.of(context);
     return AnnotatedRegion<SystemUiOverlayStyle>(
       value: SystemUiOverlayStyle.light,
-      child: SingleChildScrollView(
+      child: StatusBarCover(child: SingleChildScrollView(
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           _hero(context),
           Container(
@@ -133,7 +134,7 @@ class HomeView extends StatelessWidget {
             ),
           ),
         ]),
-      ),
+      )),
     );
   }
 

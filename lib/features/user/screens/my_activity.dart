@@ -13,6 +13,7 @@ import '../widgets/scan_map.dart';
 import 'full_map_screen.dart';
 import 'report_screen.dart';
 import 'scan_calendar.dart';
+import '../../../core/widgets/status_bar_cover.dart';
 
 class MyActivity extends StatefulWidget {
   final String userId;
@@ -57,7 +58,7 @@ class _ActivityViewState extends State<ActivityView> {
         stream: widget.scans,
         builder: (context, snapshot) {
           final scans = snapshot.data?.map(ScanSummary.new).toList();
-          return ListView(
+          return StatusBarCover(child: ListView(
             padding: const EdgeInsets.only(bottom: 44),
             children: [
               TabHeader('My Activity',
@@ -101,7 +102,7 @@ class _ActivityViewState extends State<ActivityView> {
                   child: _figures(context, ActivityData(scans)),
                 ),
             ],
-          );
+          ));
         },
       );
 

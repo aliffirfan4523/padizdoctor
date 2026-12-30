@@ -71,6 +71,15 @@ void main() {
         greaterThan(blurThreshold));
   });
 
+  test('a black photo is too dark, a lit one is not', () {
+    double brightness(int level) => preparePhoto(img.encodePng(
+            img.fill(img.Image(width: 20, height: 20),
+                color: img.ColorRgb8(level, level, level))))
+        .brightness;
+    expect(brightness(5), lessThan(darkThreshold));
+    expect(brightness(120), greaterThan(darkThreshold));
+  });
+
   test('blur stops a scan only when nothing was found', () {
     DetectionOutcome outcome(List<BoundingBoxes> found) =>
         DetectionOutcome(found, 10, 10, 20, 5);
