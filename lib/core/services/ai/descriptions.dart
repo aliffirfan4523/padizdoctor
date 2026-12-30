@@ -1,0 +1,146 @@
+import 'package:flutter/foundation.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+import '../../utils/disease_info.dart';
+import 'description_engine.dart';
+import 'description_models.dart';
+import 'description_prompt.dart';
+import 'litert_engine.dart';
+import 'phone_spec.dart';
+
+/// The app's one place for AI descriptions: what this phone can run, the
+/// model that is downloaded, and what it has written.
+class Descriptions extends ChangeNotifier {
+  Descriptions(this.engine, {Future<PhoneSpec?> Function()? readPhone})
+      : _readPhone = readPhone ?? PhoneSpec.read;
+
+  static Descriptions instance = Descriptions(LiteRtEngine());
+
+  static const _key = 'description_model';
+
+  final DescriptionEngine engine;
+  final Future<PhoneSpec?> Function() _readPhone;
+
+  PhoneSpec? phone;
+
+  /// Null until the model is downloaded.
+  DescriptionModel? installed;
+
+  var _starting = false;
+
+  /// The model being downloaded, and how far it is.
+  DescriptionModel? downloading;
+  int percent = 0;
+  String? error;
+
+  /// Text written since the app started, by disease id.
+  final written = <String, String>{};
+  String? writing;
+
+  List<DescriptionModel> get choices =>
+      phone == null ? const [] : modelsFor(phone!);
+
+  Future<void>? _loaded;
+  Future<void> load() => _loaded ??= _load();
+
+  Future<void> _load() async {
+    phone = await _readPhone();
+    if (choices.isNotEmpty) {
+      try {
+        final id = (await SharedPreferences.getInstance()).getString(_key);
+        for (final model in choices) {
+          if (model.id == id && await engine.isInstalled(model)) {
+            installed = model;
+          }
+        }
+      } catch (e) {
+        debugPrint('Could not check the description model: $e');
+      }
+    }
+    notifyListeners();
+  }
+
+  Future<void> download(DescriptionModel model) async {
+    if (downloading != null || _starting) return;
+    _starting = true;
+    error = null;
+    // A new phone reading, as free space changes.
+    phone = await _readPhone() ?? phone;
+    // What an earlier try left behind does not need room again.
+    final needed =
+        model.bytes + spareBytes - await engine.downloadedBytes(model);
+    if (phone != null && phone!.freeBytes < needed) {
+      error = 'Not enough free space. Free up about '
+          '${((needed - phone!.freeBytes) / 1e9).toStringAsFixed(1)}'
+          ' GB and try again.';
+      _starting = false;
+      notifyListeners();
+      return;
+    }
+    _starting = false;
+    downloading = model;
+    percent = 0;
+    notifyListeners();
+    try {
+      await engine.download(model, (p) {
+        percent = p;
+        notifyListeners();
+      });
+      final old = installed;
+      installed = model;
+      written.clear();
+      await (await SharedPreferences.getInstance()).setString(_key, model.id);
+      // Only one model is kept, to save space.
+      if (old != null && old.id != model.id) await engine.delete(old);
+    } on DownloadCancelled {
+      // Nothing to report.
+    } catch (e) {
+      debugPrint('Model download failed: $e');
+      error = 'The download stopped. Check your internet, then tap download '
+          'again. It carries on from where it stopped.';
+    }
+    downloading = null;
+    notifyListeners();
+  }
+
+  void cancelDownload() => engine.cancelDownload();
+
+  Future<void> delete() async {
+    final model = installed;
+    if (model == null || writing != null) return;
+    error = null;
+    try {
+      await engine.delete(model);
+      installed = null;
+      written.clear();
+      await (await SharedPreferences.getInstance()).remove(_key);
+    } catch (e) {
+      debugPrint('Could not delete the model: $e');
+      error = 'Could not delete the model.';
+    }
+    notifyListeners();
+  }
+
+  /// Writes a description of [guide] into [written]. One at a time.
+  Future<void> write(DiseaseGuide guide) async {
+    final model = installed;
+    if (model == null || writing != null) return;
+    writing = guide.id;
+    error = null;
+    written.remove(guide.id);
+    notifyListeners();
+    try {
+      await for (final text
+          in engine.write(model, descriptionPrompt(guide))) {
+        written[guide.id] = text;
+        notifyListeners();
+      }
+    } catch (e) {
+      debugPrint('Writing a description failed: $e');
+      written.remove(guide.id);
+      error = 'The AI could not write it. Close other apps and try again.';
+    }
+    writing = null;
+    notifyListeners();
+  }
+}

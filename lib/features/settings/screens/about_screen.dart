@@ -47,7 +47,7 @@ class AboutScreen extends StatelessWidget {
                 part('Results can be wrong',
                     'Ask an agriculture officer before you use any chemical.'),
                 part('Your data',
-                    'Scans and photos stay on this phone. If you sign in, your name and email are kept online. The map downloads streets from OpenStreetMap when you have internet.'),
+                    'Scans and photos stay on this phone. If you sign in, your name and email are kept online. The map downloads streets from OpenStreetMap when you have internet. The optional AI model downloads once from Hugging Face and then runs on this phone.'),
                 part('Where the guides come from',
                     'IRRI Rice Knowledge Bank, UC IPM, CABI Plantwise, EPPO, Britannica, RRDI Sri Lanka and Plantix.'),
                 const SizedBox(height: 22),

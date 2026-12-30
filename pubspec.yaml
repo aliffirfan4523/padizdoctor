@@ -44,6 +44,9 @@ dependencies:
   printing: ^5.13.2
   share_plus: ^10.0.2
   flutter_onnxruntime: ^1.10.0
+  # Pinned: later releases need Flutter 3.47, which this project cannot build with yet.
+  flutter_edge_ai: 2.9.0
+  flutter_edge_ai_litertlm: 1.24.0
 
 dev_dependencies:
   flutter_test:

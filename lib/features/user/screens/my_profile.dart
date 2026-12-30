@@ -6,6 +6,7 @@ import '../../../core/theme/look.dart';
 import '../../../core/widgets/avatar_header.dart';
 import '../../../model/model.dart';
 import '../../guide/screens/disease_guide.dart';
+import '../../settings/screens/ai_model_screen.dart';
 import '../../settings/screens/about_screen.dart';
 import '../../settings/services/settings_controller.dart';
 import 'account_screen.dart';
@@ -108,6 +109,11 @@ class _MyProfileState extends State<MyProfile> {
             title: 'Disease guide',
             subtitle: '4 diseases and their treatment',
             onTap: () => openGuide(context)),
+        SettingRow(
+            icon: Icons.auto_awesome_rounded,
+            title: 'AI descriptions',
+            subtitle: 'Optional offline model',
+            onTap: () => _push(const AiModelScreen())),
         SettingRow(
             icon: Icons.info_rounded,
             title: 'About PadizDoctor',
