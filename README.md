@@ -101,5 +101,5 @@ Version 2 aims to work without internet and without a server, so it costs nothin
 
 - **Detection on the phone:** the YOLO model runs in the app instead of on a server.
 - **Disease information on the phone:** a language model explains the disease using a built-in set of reference guides. The app checks the phone's specs and suggests a model it can handle.
-- **Guest or account:** guests keep their records on the phone only. Signing in syncs them to Firebase.
+- **Records on the phone:** scans and photos are saved on the phone. Signing in to sync them to Firebase may come later, and using the app as a guest will stay an option.
 - **A redesigned interface.**
