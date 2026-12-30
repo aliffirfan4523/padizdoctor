@@ -20,6 +20,8 @@ The coordinator picked LiteRT for now. Aliff can change it.
   Gemma 4 E2B, from 10.8 GB Gemma 4 E4B. Below that, or below Android 11,
   scans and guides work as before.
 - The model is an optional download from Hugging Face, pinned to one revision.
+  The app downloads it itself and resumes with range requests. The library's
+  downloader started again from zero after 9 minutes on these files.
 
 ## Open
 - Speed and memory on the Galaxy A14 are not measured yet.

@@ -28,6 +28,8 @@ class FakeEngine implements DescriptionEngine {
   }
 
   @override
+  Future<int> downloadedBytes(DescriptionModel m) async => 0;
+  @override
   void cancelDownload() {}
   @override
   Future<void> delete(DescriptionModel m) async => have.remove(m.id);

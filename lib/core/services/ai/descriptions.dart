@@ -26,6 +26,8 @@ class Descriptions extends ChangeNotifier {
   /// Null until the model is downloaded.
   DescriptionModel? installed;
 
+  var _starting = false;
+
   /// The model being downloaded, and how far it is.
   DescriptionModel? downloading;
   int percent = 0;
@@ -59,17 +61,23 @@ class Descriptions extends ChangeNotifier {
   }
 
   Future<void> download(DescriptionModel model) async {
-    if (downloading != null) return;
+    if (downloading != null || _starting) return;
+    _starting = true;
     error = null;
     // A new phone reading, as free space changes.
     phone = await _readPhone() ?? phone;
-    if (phone != null && phone!.freeBytes < model.bytes + spareBytes) {
+    // What an earlier try left behind does not need room again.
+    final needed =
+        model.bytes + spareBytes - await engine.downloadedBytes(model);
+    if (phone != null && phone!.freeBytes < needed) {
       error = 'Not enough free space. Free up about '
-          '${((model.bytes + spareBytes - phone!.freeBytes) / 1e9).toStringAsFixed(1)}'
+          '${((needed - phone!.freeBytes) / 1e9).toStringAsFixed(1)}'
           ' GB and try again.';
+      _starting = false;
       notifyListeners();
       return;
     }
+    _starting = false;
     downloading = model;
     percent = 0;
     notifyListeners();
@@ -88,7 +96,8 @@ class Descriptions extends ChangeNotifier {
       // Nothing to report.
     } catch (e) {
       debugPrint('Model download failed: $e');
-      error = 'The download stopped. Check your internet and try again.';
+      error = 'The download stopped. Check your internet, then tap download '
+          'again. It carries on from where it stopped.';
     }
     downloading = null;
     notifyListeners();

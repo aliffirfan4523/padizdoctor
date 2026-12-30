@@ -4,6 +4,7 @@ import android.app.ActivityManager
 import android.content.Context
 import android.os.Build
 import android.os.StatFs
+import android.view.WindowManager
 import io.flutter.embedding.android.FlutterActivity
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodChannel
@@ -14,6 +15,13 @@ class MainActivity : FlutterActivity() {
         // What the app needs to suggest a description model (PhoneSpec).
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "padizdoctor/phone")
             .setMethodCallHandler { call, result ->
+                if (call.method == "keepScreenOn") {
+                    val flag = WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON
+                    if (call.arguments as Boolean) window.addFlags(flag)
+                    else window.clearFlags(flag)
+                    result.success(null)
+                    return@setMethodCallHandler
+                }
                 if (call.method != "spec") {
                     result.notImplemented()
                     return@setMethodCallHandler

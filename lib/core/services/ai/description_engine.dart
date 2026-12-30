@@ -5,8 +5,11 @@ import 'description_models.dart';
 abstract class DescriptionEngine {
   Future<bool> isInstalled(DescriptionModel model);
 
-  /// Downloads the model. [onProgress] counts from 0 to 100. Throws
-  /// [DownloadCancelled] after [cancelDownload].
+  /// How much of an unfinished download is already on the phone.
+  Future<int> downloadedBytes(DescriptionModel model);
+
+  /// Downloads the model, carrying on from an unfinished download. [onProgress]
+  /// counts from 0 to 100. Throws [DownloadCancelled] after [cancelDownload].
   Future<void> download(
       DescriptionModel model, void Function(int percent) onProgress);
   void cancelDownload();
