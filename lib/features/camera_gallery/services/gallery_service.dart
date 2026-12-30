@@ -8,22 +8,34 @@ import 'package:geolocator/geolocator.dart';
 
 import '../../../core/services/disease_detector.dart';
 import '../../../core/services/local_scan_store.dart';
+import '../../../core/services/location_service.dart';
 import '../../../core/utils/disease_info.dart';
 import '../../../model/model.dart';
 
-/// Finds diseases in the photo on this phone and adds the built-in guide for
-/// each one. Throws if the photo is too blurry to read.
-Future<LlmResult> scanPhoto(PlatformFile imageFile) async {
+/// Finds diseases in the photo on this phone.
+Future<DetectionOutcome> detectDisease(PlatformFile photo) async {
   // Read the bytes now: Android can clear file_picker's cached copy.
-  final photo = imageFile.bytes ?? await File(imageFile.path!).readAsBytes();
-  return resultFromDetection(await DiseaseDetector.instance.detect(photo));
+  final bytes = photo.bytes ?? await File(photo.path!).readAsBytes();
+  return DiseaseDetector.instance.detect(bytes);
 }
 
+/// Saves the scan on this phone and returns its id.
+Future<String> saveScan(PlatformFile photo, DetectionOutcome outcome,
+    Future<Position?> position) async {
+  final place = await position;
+  return addInferenceResultToHistory(
+    resultFromDetection(outcome),
+    photo,
+    position: place,
+    locationName: place == null
+        ? null
+        : await LocationService.reverseGeocode(
+            place.latitude, place.longitude),
+  );
+}
+
+/// Adds the built-in guide for each disease that was found.
 LlmResult resultFromDetection(DetectionOutcome outcome) {
-  if (outcome.isTooBlurry) {
-    throw Exception(
-        "The image is too blurry. Please try again with better lighting.");
-  }
   final diseases = outcome.detections.map((d) => d.label).toSet();
   return LlmResult(
     detections: outcome.detections,

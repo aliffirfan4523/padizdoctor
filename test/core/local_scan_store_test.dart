@@ -87,4 +87,15 @@ void main() {
     await sub.cancel();
     expect(counts, [0, 1, 0]);
   });
+
+  test("a guest's scans can be moved to an account", () async {
+    await save('1', 1, user: 'guest');
+    await save('2', 2, user: 'guest');
+    expect(await store.moveAll('guest', 'a'), 2);
+    expect(await store.loadAll('guest'), isEmpty);
+    final mine = await store.loadAll('a');
+    expect(mine, hasLength(2));
+    expect(mine.first['record']['user_id'], 'a');
+    expect(File(mine.first['image']['file_name']).readAsBytesSync(), photo);
+  });
 }

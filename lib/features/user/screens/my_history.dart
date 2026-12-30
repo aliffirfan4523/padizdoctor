@@ -1,275 +1,280 @@
-import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
-import 'package:padizdoctor/core/widgets/Recent_Scans_List.dart';
-import 'package:padizdoctor/model/model.dart';
-import 'package:padizdoctor/features/user/services/my_history_service.dart';
 
-import '../../../core/widgets/reusable_header.dart';
+import '../../../core/theme/look.dart';
+import '../../../core/widgets/look_widgets.dart';
+import '../../../core/widgets/tab_page.dart';
+import '../../camera_gallery/screens/scan_tips.dart';
+import '../services/my_history_service.dart';
+import '../services/scan_summary.dart';
+import '../widgets/scan_tile.dart';
 
 class MyHistory extends StatefulWidget {
-  MyHistory({super.key, required this.currentUserId});
+  const MyHistory({super.key, required this.currentUserId});
   final String currentUserId;
   @override
   State<MyHistory> createState() => _MyHistoryState();
 }
 
 class _MyHistoryState extends State<MyHistory> {
-  final TextEditingController _searchController = TextEditingController();
-  String _searchQuery = "";
-  String _selectedFilter = "All";
-  bool _isSelectionMode = false;
-  Map<String, String> _selectedRecords = {};
-  bool _isDeleting = false;
+  late final _scans = ScanService.getDetailedScans(widget.currentUserId);
 
-  void _toggleSelection(String recordId, String imageId) {
-    setState(() {
-      if (_selectedRecords.containsKey(recordId)) {
-        _selectedRecords.remove(recordId);
-        if (_selectedRecords.isEmpty) {
-          _isSelectionMode = false;
-        }
-      } else {
-        _selectedRecords[recordId] = imageId;
-      }
-    });
-  }
+  @override
+  Widget build(BuildContext context) => HistoryView(
+        scans: _scans,
+        onOpen: (scan) => openScan(context, widget.currentUserId, scan),
+        onDelete: (scan) =>
+            deleteDiagnosisRecord(scan.id, widget.currentUserId, scan.imageId),
+      );
+}
 
-  void _enterSelectionMode(String recordId, String imageId) {
-    setState(() {
-      _isSelectionMode = true;
-      _selectedRecords[recordId] = imageId;
-    });
-  }
+/// The heading a scan made at [time] is listed under.
+String historyGroup(DateTime? time, {DateTime? now}) {
+  if (time == null) return 'Older';
+  now ??= DateTime.now();
+  final days = DateTime.utc(now.year, now.month, now.day)
+      .difference(DateTime.utc(time.year, time.month, time.day))
+      .inDays;
+  return days <= 0
+      ? 'Today'
+      : days < 7
+          ? 'Last 7 days'
+          : days < 30
+              ? 'Last 30 days'
+              : 'Older';
+}
 
-  void _exitSelectionMode() {
-    setState(() {
-      _isSelectionMode = false;
-      _selectedRecords.clear();
-    });
-  }
+enum _Filter { all, diseased, clear }
 
-  Future<void> _deleteSelected() async {
-    if (_selectedRecords.isEmpty) return;
+class HistoryView extends StatefulWidget {
+  final Stream<List<Map<String, dynamic>>> scans;
+  final void Function(Map<String, dynamic> scan) onOpen;
+  final Future<void> Function(ScanSummary scan) onDelete;
+  const HistoryView(
+      {super.key,
+      required this.scans,
+      required this.onOpen,
+      required this.onDelete});
 
-    final confirm = await showDialog<bool>(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: const Text("Delete Scans"),
-        content: Text(
-            "Are you sure you want to delete ${_selectedRecords.length} scans?"),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context, false),
-            child: const Text("Cancel"),
-          ),
-          TextButton(
-            onPressed: () => Navigator.pop(context, true),
-            child: const Text("Delete", style: TextStyle(color: Colors.red)),
-          ),
-        ],
-      ),
-    );
+  @override
+  State<HistoryView> createState() => _HistoryViewState();
+}
 
-    if (confirm != true) return;
+class _HistoryViewState extends State<HistoryView> {
+  var _filter = _Filter.all;
+  var _search = '';
+  Set<String>? _selected; // Null unless selecting.
+  bool _deleting = false;
 
-    setState(() => _isDeleting = true);
+  void _toggle(String id) => setState(() {
+        final selected = _selected ??= {};
+        if (!selected.remove(id)) selected.add(id);
+      });
 
+  Future<void> _delete(List<ScanSummary> scans) async {
+    if (!await confirmDelete(context, scans.length)) return;
+    if (!mounted) return;
+    setState(() => _deleting = true);
     try {
-      for (final entry in _selectedRecords.entries) {
-        await deleteDiagnosisRecord(
-            entry.key, widget.currentUserId, entry.value);
+      for (final scan in scans) {
+        await widget.onDelete(scan);
       }
     } catch (e) {
+      debugPrint('Deleting failed: $e');
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text("Failed to delete scans: $e")),
-        );
+            const SnackBar(content: Text('Not all scans could be deleted.')));
       }
-    } finally {
-      if (mounted) {
-        setState(() {
-          _isDeleting = false;
-        });
-        _exitSelectionMode();
-      }
+    }
+    if (mounted) {
+      setState(() {
+        _deleting = false;
+        _selected = null;
+      });
     }
   }
 
   @override
-  void dispose() {
-    _searchController.dispose();
-    super.dispose();
-  }
+  Widget build(BuildContext context) => PopScope(
+        canPop: _selected == null,
+        onPopInvokedWithResult: (didPop, _) {
+          if (!didPop) setState(() => _selected = null);
+        },
+        child: StreamBuilder<List<Map<String, dynamic>>>(
+          stream: widget.scans,
+          builder: (context, snapshot) => _page(context,
+              snapshot.data?.map(ScanSummary.new).toList(), snapshot.hasError),
+        ),
+      );
 
-  @override
-  Widget build(BuildContext context) {
-    return Scaffold(
-      body: CustomScrollView(
-        slivers: [
-          // 1. Beautiful Header
-          SliverAppBar(
-            expandedHeight: _isSelectionMode ? 60 : 160,
-            floating: false,
-            pinned: true,
-            leading: _isSelectionMode
-                ? IconButton(
-                    icon: const Icon(Icons.close, color: Colors.white),
-                    onPressed: _exitSelectionMode,
-                  )
-                : null,
-            actions: _isSelectionMode
-                ? [
-                    _isDeleting
-                        ? const Padding(
-                            padding: EdgeInsets.symmetric(horizontal: 16.0),
-                            child: SizedBox(
-                                width: 20,
-                                height: 20,
-                                child: CircularProgressIndicator(
-                                    color: Colors.white, strokeWidth: 2)),
-                          )
-                        : IconButton(
-                            icon: const Icon(Icons.delete, color: Colors.white),
-                            onPressed: _deleteSelected,
-                          ),
-                  ]
-                : null,
-            flexibleSpace: FlexibleSpaceBar(
-              title: Text(
-                _isSelectionMode
-                    ? '${_selectedRecords.length} Selected'
-                    : 'History',
-                style: const TextStyle(
-                  fontWeight: FontWeight.bold,
-                  fontSize: 20,
-                  color: Colors.white,
-                ),
-              ),
-              centerTitle: true,
-              titlePadding: _isSelectionMode
-                  ? const EdgeInsets.only(bottom: 16)
-                  : const EdgeInsets.only(bottom: 100),
-              background: Container(
-                decoration: BoxDecoration(
-                  gradient: LinearGradient(
-                    begin: Alignment.topLeft,
-                    end: Alignment.bottomRight,
-                    colors: [
-                      Colors.green.shade700,
-                      Colors.green.shade500,
-                    ],
-                  ),
-                ),
-              ),
-            ),
-            bottom: _isSelectionMode
-                ? null
-                : PreferredSize(
-                    preferredSize: const Size.fromHeight(100),
-                    child: Container(
-                      margin: const EdgeInsets.fromLTRB(16, 0, 16, 16),
-                      padding: const EdgeInsets.all(12),
-                      decoration: BoxDecoration(
-                        color: Theme.of(context).cardColor,
-                        borderRadius: BorderRadius.circular(16),
-                        boxShadow: [
-                          BoxShadow(
-                            color: Colors.black.withValues(alpha: 0.1),
-                            blurRadius: 10,
-                            offset: const Offset(0, 4),
-                          ),
-                        ],
-                      ),
-                      child: Column(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          // Search Bar
-                          TextField(
-                            controller: _searchController,
-                            onChanged: (val) =>
-                                setState(() => _searchQuery = val),
-                            decoration: InputDecoration(
-                              hintText: "Search scan results...",
-                              prefixIcon: const Icon(Icons.search, size: 20),
-                              suffixIcon: _searchQuery.isNotEmpty
-                                  ? IconButton(
-                                      icon: const Icon(Icons.clear, size: 18),
-                                      onPressed: () {
-                                        _searchController.clear();
-                                        setState(() => _searchQuery = "");
-                                      },
-                                    )
-                                  : null,
-                              filled: true,
-                              fillColor: Colors.grey.withValues(alpha: 0.1),
-                              border: OutlineInputBorder(
-                                borderRadius: BorderRadius.circular(12),
-                                borderSide: BorderSide.none,
-                              ),
-                              contentPadding:
-                                  const EdgeInsets.symmetric(vertical: 10),
-                            ),
-                          ),
-                          const SizedBox(height: 8),
-                          // Filter Chips
-                          Row(
-                            children: [
-                              _buildFilterChip("All"),
-                              const SizedBox(width: 8),
-                              _buildFilterChip("Alerts"),
-                              const SizedBox(width: 8),
-                              _buildFilterChip("Healthy"),
-                            ],
-                          ),
-                        ],
-                      ),
+  Widget _page(BuildContext context, List<ScanSummary>? all, bool failed) {
+    final look = Look.of(context);
+    final shown = [
+      for (final s in all ?? const <ScanSummary>[])
+        if ((_filter == _Filter.all || s.clear == (_filter == _Filter.clear)) &&
+            s.name.toLowerCase().contains(_search.trim().toLowerCase()))
+          s
+    ];
+    final selected = _selected;
+    // Only scans that can be seen are deleted.
+    final picked = [
+      for (final s in shown)
+        if (selected?.contains(s.id) ?? false) s
+    ];
+    final empty = all != null && all.isEmpty;
+
+    return Column(children: [
+      if (selected != null) _selectionBar(context, picked.length, shown),
+      Expanded(
+        child: ListView(
+          padding: const EdgeInsets.only(bottom: 44),
+          children: [
+            if (selected == null)
+              TabHeader('History',
+                  action: shown.isEmpty
+                      ? null
+                      : FilledButton(
+                          onPressed: () => setState(() => _selected = {}),
+                          style: FilledButton.styleFrom(
+                              backgroundColor: Colors.black45,
+                              foregroundColor: Colors.white,
+                              minimumSize: const Size(44, 44),
+                              textStyle: const TextStyle(
+                                  fontFamily: Look.font,
+                                  fontSize: 15,
+                                  fontWeight: FontWeight.w700)),
+                          child: const Text('Select'),
+                        )),
+            if (failed)
+              _message(context, 'Could not load your scans.')
+            else if (empty)
+              EmptyState(
+                icon: Icons.history_rounded,
+                title: 'No scans yet',
+                text:
+                    'Every leaf you scan is saved here, with its photo and result.',
+                button: 'Scan your first leaf',
+                buttonIcon: Icons.center_focus_strong_rounded,
+                onTap: () => startScan(context),
+              )
+            else if (all != null) ...[
+              if (selected == null) ...[
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 22),
+                  child: TextField(
+                    onChanged: (v) => setState(() => _search = v),
+                    textInputAction: TextInputAction.search,
+                    style: look.bodyText.copyWith(color: look.text),
+                    decoration: InputDecoration(
+                      hintText: 'Search a disease',
+                      hintStyle: look.bodyText.copyWith(color: look.muted),
+                      prefixIcon: Icon(Icons.search_rounded, color: look.muted),
+                      filled: true,
+                      fillColor: look.chip,
+                      border: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(26),
+                          borderSide: BorderSide.none),
                     ),
                   ),
-          ),
-          // 2. Scan List
-          SliverPadding(
-            padding: const EdgeInsets.fromLTRB(16, 10, 16, 24),
-            sliver: SliverList(
-              delegate: SliverChildListDelegate([
-                RecentScansList(
-                  userId: widget.currentUserId,
-                  searchQuery: _searchQuery,
-                  filter: _selectedFilter,
-                  isSelectable: _isSelectionMode,
-                  selectedRecords: _selectedRecords,
-                  onSelectionChanged: _toggleSelection,
-                  onLongPress: _enterSelectionMode,
                 ),
-              ]),
-            ),
-          ),
-        ],
+                const SizedBox(height: 14),
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 22),
+                  child: Wrap(spacing: 8, runSpacing: 8, children: [
+                    for (final (filter, label) in const [
+                      (_Filter.all, 'All'),
+                      (_Filter.diseased, 'Diseased'),
+                      (_Filter.clear, 'Clear'),
+                    ])
+                      PillTab(label,
+                          selected: _filter == filter,
+                          onTap: () => setState(() => _filter = filter)),
+                  ]),
+                ),
+              ],
+              if (shown.isEmpty)
+                _message(context, 'No scans match.')
+              else
+                ..._groups(context, shown),
+            ],
+          ],
+        ),
       ),
-    );
+      if (selected != null)
+        Container(
+          decoration:
+              BoxDecoration(border: Border(top: BorderSide(color: look.line))),
+          padding: const EdgeInsets.fromLTRB(22, 12, 22, 34),
+          child: BigButton(_deleting ? 'Deleting…' : 'Delete ${picked.length}',
+              icon: Icons.delete_outline_rounded,
+              kind: ButtonKind.danger,
+              onTap:
+                  picked.isEmpty || _deleting ? null : () => _delete(picked)),
+        ),
+    ]);
   }
 
-  Widget _buildFilterChip(String label) {
-    final isSelected = _selectedFilter == label;
-    return GestureDetector(
-      onTap: () => setState(() => _selectedFilter = label),
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-        decoration: BoxDecoration(
-          color: isSelected ? Colors.green.shade600 : Colors.transparent,
-          borderRadius: BorderRadius.circular(20),
-          border: Border.all(
-            color: isSelected ? Colors.green.shade600 : Colors.grey.shade300,
-          ),
+  Widget _selectionBar(
+          BuildContext context, int count, List<ScanSummary> shown) =>
+      SafeArea(
+        bottom: false,
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
+          child: Row(children: [
+            IconButton(
+              tooltip: 'Stop selecting',
+              icon: const Icon(Icons.close_rounded),
+              onPressed: () => setState(() => _selected = null),
+            ),
+            const SizedBox(width: 6),
+            Expanded(
+                child:
+                    Text('$count selected', style: Look.of(context).title(22))),
+            PillTab('Select all',
+                onTap: () =>
+                    setState(() => _selected = {for (final s in shown) s.id})),
+          ]),
         ),
-        child: Text(
-          label,
-          style: TextStyle(
-            fontSize: 14,
-            fontWeight: isSelected ? FontWeight.bold : FontWeight.normal,
-            color: isSelected ? Colors.white : Colors.grey.shade600,
-          ),
+      );
+
+  Widget _message(BuildContext context, String text) => Padding(
+        padding: const EdgeInsets.all(22),
+        child: Text(text,
+            style: Look.of(context)
+                .bodyText
+                .copyWith(color: Look.of(context).muted)),
+      );
+
+  List<Widget> _groups(BuildContext context, List<ScanSummary> scans) {
+    final groups = <String, List<ScanSummary>>{};
+    for (final s in scans) {
+      groups.putIfAbsent(historyGroup(s.time), () => []).add(s);
+    }
+    Widget tile(ScanSummary s) => ScanTile(
+          s,
+          selected: _selected?.contains(s.id),
+          onTap: () =>
+              _selected == null ? widget.onOpen(s.scan) : _toggle(s.id),
+          onLongPress: () => _toggle(s.id),
+        );
+    return [
+      for (final group in groups.entries) ...[
+        Padding(
+          padding: const EdgeInsets.fromLTRB(22, 18, 22, 12),
+          child: Text(group.key, style: Look.of(context).section),
         ),
-      ),
-    );
+        for (var i = 0; i < group.value.length; i += 2)
+          Padding(
+            padding: const EdgeInsets.fromLTRB(22, 0, 22, 14),
+            child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Expanded(child: tile(group.value[i])),
+              const SizedBox(width: 14),
+              Expanded(
+                  child: i + 1 < group.value.length
+                      ? tile(group.value[i + 1])
+                      : const SizedBox()),
+            ]),
+          ),
+      ],
+    ];
   }
 }

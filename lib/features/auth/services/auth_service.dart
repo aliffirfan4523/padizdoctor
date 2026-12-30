@@ -81,7 +81,8 @@ class AuthService {
     final user = _auth.currentUser;
     if (user == null) return false;
     final providerIds = user.providerData.map((p) => p.providerId).toSet();
-    return providerIds.contains('google.com') && !providerIds.contains('password');
+    return providerIds.contains('google.com') &&
+        !providerIds.contains('password');
   }
 
   /// Link an email/password credential to the current Google-only user

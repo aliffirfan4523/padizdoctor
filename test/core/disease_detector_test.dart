@@ -74,9 +74,8 @@ void main() {
   test('blur stops a scan only when nothing was found', () {
     DetectionOutcome outcome(List<BoundingBoxes> found) =>
         DetectionOutcome(found, 10, 10, 20, 5);
-    expect(() => resultFromDetection(outcome([])),
-        throwsA(predicate((e) => '$e'.contains('blurry'))));
-    expect(resultFromDetection(outcome([_box('rice_blast')])).count, 1);
+    expect(outcome([]).isTooBlurry, isTrue);
+    expect(outcome([_box('rice_blast')]).isTooBlurry, isFalse);
   });
 
   test('every disease the model knows has a full guide', () {

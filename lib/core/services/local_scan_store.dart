@@ -80,6 +80,17 @@ class LocalScanStore {
     return scans;
   }
 
+  /// The space a user's scans and photos take up.
+  Future<int> bytes(String userId) async {
+    final dir = await _userDir(userId);
+    if (!await dir.exists()) return 0;
+    var total = 0;
+    await for (final entry in dir.list()) {
+      if (entry is File) total += await entry.length();
+    }
+    return total;
+  }
+
   /// Emits the user's scans now, and again after every save or delete.
   Stream<List<Map<String, dynamic>>> watch(String userId) {
     late final StreamController<List<Map<String, dynamic>>> controller;
@@ -113,6 +124,33 @@ class LocalScanStore {
     if (await photo.exists()) await photo.delete();
     _changes.add(null);
     return true;
+  }
+
+  /// Moves every scan from one user to another, such as a guest's to the
+  /// account they just signed in to. Returns how many were moved.
+  Future<int> moveAll(String fromUserId, String toUserId) async {
+    var moved = 0;
+    for (final scan in await loadAll(fromUserId)) {
+      final record = scan['record'] as Map<String, dynamic>;
+      final image = scan['image'] as Map<String, dynamic>;
+      final photo = File(image['file_name'] as String);
+      final id = p.basenameWithoutExtension(photo.path);
+      if (!await photo.exists()) continue;
+      // The old copy goes only after the new one is saved.
+      await save(
+        userId: toUserId,
+        id: id,
+        scan: {
+          ...scan,
+          'record': {...record, 'user_id': toUserId},
+        },
+        photo: await photo.readAsBytes(),
+        photoExtension: p.extension(photo.path).replaceFirst('.', ''),
+      );
+      await delete(fromUserId, id);
+      moved++;
+    }
+    return moved;
   }
 
   static Object? _encode(Object? value) => value is Timestamp

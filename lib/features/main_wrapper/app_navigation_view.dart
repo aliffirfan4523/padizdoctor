@@ -36,6 +36,14 @@ class _MainNavigationViewState extends State<MainNavigationView> {
       return;
     }
     final uid = user.uid;
+    // Without internet the profile may not load, so start with what sign-in
+    // already knows.
+    final known = <String, dynamic>{
+      'fullName': user.displayName,
+      'email': user.email,
+    };
+    _userData = {...known, 'user_id': uid};
+    _loading = false;
 
     _userSub = FirebaseFirestore.instance
         .collection('users')
@@ -46,6 +54,7 @@ class _MainNavigationViewState extends State<MainNavigationView> {
 
       setState(() {
         _userData = {
+          ...known,
           ...?doc.data(),
           'user_id': doc.id,
         };

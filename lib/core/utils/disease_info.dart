@@ -1,136 +1,167 @@
-/// Built-in guide for one disease. The text comes from the project's own
-/// knowledge base (`knowledge_base/*.txt` in the backend).
+/// Built-in guide for one disease, in plain words. The text comes from the
+/// project's own knowledge base (`knowledge_base/*.txt` in the backend).
 class DiseaseGuide {
-  final String name, description, source;
-  final List<String> symptoms, care, chemical;
+  final String id, name, look, description, chemical, source;
+  final List<String> symptoms, spread, care;
+
+  /// Diseases that look similar: the id, and how to tell it apart.
+  final Map<String, String> confusedWith;
   const DiseaseGuide({
+    required this.id,
     required this.name,
+    required this.look,
     required this.description,
     required this.symptoms,
+    required this.spread,
     required this.care,
     required this.chemical,
+    required this.confusedWith,
     required this.source,
   });
 
-  /// The result screen splits this into its two treatment sections.
-  String get treatmentText =>
-      'Organic: ${_bullets(care)}\nChemical: ${_bullets(chemical)}';
-
-  static String _bullets(List<String> lines) =>
-      lines.map((line) => '• $line').join('\n');
+  /// The result screen and the reports split this into its two sections.
+  String get treatmentText => 'Organic: ${care.join(' ')}\nChemical: $chemical';
 }
 
-const _guides = <String, DiseaseGuide>{
-  'bacterialleafblight': DiseaseGuide(
-    name: 'Bacterial Leaf Blight',
-    description: 'A bacterial disease caused by Xanthomonas oryzae pv. oryzae.',
-    symptoms: [
-      'Early seedling infection can cause kresek, where seedlings wilt, roll, turn grayish green, then yellow to straw-colored, and may die.',
-      'On older plants, water-soaked streaks often start from leaf tips, leaf margins, or wounded leaf tissue.',
-      'Lesions expand lengthwise along the blade and may become yellow-orange, straw-colored, grayish white, or necrotic.',
-      'Lesion margins are often wavy instead of perfectly straight.',
-      'Milky bacterial ooze can appear on young lesions during humid mornings and later dry into yellowish beads.',
-      'Severe cases dry large areas of the leaf, reduce photosynthetic area, and lower grain quality.',
-      'A quick field check is to cut a fresh lesion and place it in clear water; bacterial streaming or turbid ooze supports bacterial blight diagnosis.',
-    ],
-    care: [
-      'Plant resistant or tolerant varieties recommended by local agriculture offices.',
-      'Use balanced fertilizer and avoid excessive nitrogen.',
-      'Maintain good drainage in nurseries and conventionally flooded fields.',
-      'Keep fields clean by removing weed hosts, volunteer seedlings, infected straw, ratoons, and stubble.',
-      'Plow under or properly dispose of infected residues after harvest.',
-      'Allow fallow fields to dry where practical to reduce survival of disease agents in soil and residues.',
-      'Avoid field operations that wound plants when leaves are wet.',
-    ],
-    chemical: [
-      'Chemical rescue is usually limited for bacterial diseases; follow local extension guidance and registered product labels only.',
-    ],
-    source: 'IRRI Rice Knowledge Bank',
-  ),
-  'riceblast': DiseaseGuide(
+const diseaseGuides = <DiseaseGuide>[
+  DiseaseGuide(
+    id: 'rice_blast',
     name: 'Rice Blast',
-    description: 'A fungal disease caused by Magnaporthe oryzae.',
+    look: 'Long marks, pointed at both ends',
+    description: 'A fungus, also called leaf blast, collar blast or neck '
+        'blast. It can attack padi from seedling to grain filling.',
     symptoms: [
-      'Initial leaf blast appears as small white, gray-green, or dark bordered spots.',
-      'Older leaf lesions are commonly elliptical, spindle-shaped, or diamond-shaped with gray to whitish centers and brown to reddish-brown margins.',
-      'Lesions can enlarge and merge, causing drying and death of whole leaves.',
-      'Collar blast infects the junction of the leaf blade and sheath and can kill the attached leaf blade.',
-      'Node blast darkens or rots nodes and may weaken stems.',
-      'Neck or panicle blast can rot the panicle neck, causing empty grains, incomplete grain filling, or panicles that break or hang.',
+      'Starts as small white or grey-green spots with a dark border.',
+      'Grows into long, pointed marks with a pale centre and a brown edge.',
+      'Marks can join up and dry out the whole leaf.',
+      'On the neck of the panicle, it causes empty or broken grain.',
+    ],
+    spread: [
+      'Wind and rain splash.',
+      'Leaves that stay wet, cool nights and dew.',
+      'Dry soil and too much nitrogen.',
     ],
     care: [
-      'Plant resistant or tolerant varieties suited to the local area.',
-      'Use clean, pathogen-free seed where possible.',
-      'Avoid excessive nitrogen and split nitrogen applications according to crop need.',
-      'Maintain good water management and avoid prolonged drought stress.',
-      'Destroy or plow under infected residues where recommended.',
-      'Improve spacing and canopy airflow where dense stands favor long leaf wetness.',
-      'Avoid using infected straw as a silicon source or field amendment.',
-      'Silicon nutrition can help strengthen rice plants where soils are deficient, but use clean materials.',
+      'Hold back on extra nitrogen and split it across the season.',
+      'Keep the water steady.',
+      'Use clean seed and a resistant variety next season.',
     ],
-    chemical: [
-      'Consider registered fungicides for high-risk fields or early disease development; follow local labels and extension recommendations.',
-    ],
+    chemical: 'Consider a registered fungicide when the risk is high or the '
+        'disease has just started. Follow the label and ask your agriculture '
+        'office which one to use.',
+    confusedWith: {
+      'brown_spot': 'Rounder marks, often with a yellow edge.',
+      'leaf_scald': 'Bands from the leaf tip, not separate marks.',
+    },
     source: 'IRRI Rice Knowledge Bank, UC IPM',
   ),
-  'brownspot': DiseaseGuide(
+  DiseaseGuide(
+    id: 'brown_spot',
     name: 'Brown Spot',
-    description: 'A fungal disease caused by Cochliobolus miyabeanus.',
+    look: 'Many small round or oval marks',
+    description: 'A fungus that is common on stressed padi, in poor soil or '
+        'fields short of water. It can appear at any stage.',
     symptoms: [
-      'The disease can occur at all rice stages and on several plant parts.',
-      'Leaf symptoms often begin as small brown, dark brown, or purple-brown spots.',
-      'Spots later become round or oval brown lesions and may show gray centers or yellow halos.',
-      'Many spots can merge, causing larger necrotic areas and death of parts of the leaf blade.',
-      'Seedling blight can occur when infected seed is planted.',
-      'Grain infection can cause brown spots, black discoloration, and lower grain quality.',
-      'Typical foliar symptoms are often easiest to see from tillering stage onward.',
+      'Starts as small brown or purple-brown spots.',
+      'Grows into round or oval marks, some with a grey centre or yellow '
+          'edge.',
+      'Many spots can join up and kill parts of the leaf.',
+      'On grain, it leaves brown spots and lowers quality.',
+    ],
+    spread: [
+      'Infected seed, straw and weeds.',
+      'Spores carried in the air.',
+      'Poor soil, poor drainage and lack of water.',
     ],
     care: [
-      'Use healthy, clean seed from reliable sources.',
-      'Improve soil fertility based on soil testing, especially potassium and silicon where deficient.',
-      'Improve water management to reduce drought stress and poor drainage stress.',
-      'Remove infected straw and weed hosts such as Echinochloa species and Leersia hexandra where practical.',
-      'Use resistant varieties where available.',
-      'Avoid saving seed from heavily infected crops.',
+      'Test the soil and correct what it lacks, especially potassium and '
+          'silicon.',
+      'Improve watering and drainage.',
+      'Clear infected straw and grassy weeds.',
+      'Use clean seed, and do not save seed from a badly infected crop.',
     ],
-    chemical: [
-      'Treat seed with registered seed treatments or hot water treatment only where locally recommended and technically feasible.',
-      'Registered fungicides may be used as seed treatments or field sprays when disease pressure is high; follow local labels and extension advice.',
-    ],
-    source: 'CABI Plantwise, IRRI Rice Knowledge Bank',
+    chemical: 'Registered seed treatments or field sprays may be used when '
+        'disease pressure is high. Follow the label and local advice.',
+    confusedWith: {'rice_blast': 'Longer marks, pointed at both ends.'},
+    source: 'CABI Plantwise, IRRI, EPPO',
   ),
-  'leafscald': DiseaseGuide(
+  DiseaseGuide(
+    id: 'bacterial_leaf_blight',
+    name: 'Bacterial Leaf Blight',
+    look: 'Pale stripe with a wavy edge',
+    description: 'A bacterium, also called BLB or kresek. The earlier it '
+        'starts, the more harvest you can lose.',
+    symptoms: [
+      'Water-soaked streaks start at the leaf tip, the edge or a wound.',
+      'They grow along the leaf and turn yellow, straw-coloured or '
+          'grey-white, with a wavy edge.',
+      'Milky drops can appear on young marks on humid mornings.',
+      'Seedlings can wilt, roll up and die.',
+    ],
+    spread: [
+      'Strong wind and heavy rain.',
+      'Flood and irrigation water from infected plants.',
+      'Wounds on the leaf, and too much nitrogen.',
+    ],
+    care: [
+      'Avoid too much nitrogen.',
+      'Keep the field well drained.',
+      'Clear weeds, volunteer seedlings and infected straw and stubble.',
+      'Stay out of the field while leaves are wet, so you do not wound them.',
+      'Plant a resistant variety next season.',
+    ],
+    chemical: 'Sprays rarely cure this disease. Follow your agriculture '
+        'office and use registered products only, as the label says.',
+    confusedWith: {
+      'leaf_scald': 'Bands from the leaf tip, not separate marks.',
+    },
+    source: 'IRRI Rice Knowledge Bank, Britannica',
+  ),
+  DiseaseGuide(
+    id: 'leaf_scald',
     name: 'Leaf Scald',
-    description: 'A fungal disease caused by Monographella albescens.',
+    look: 'Light and dark bands from the tip',
+    description: 'A fungus that dries out large parts of older leaves, mostly '
+        'late in the season.',
     symptoms: [
-      'Light or gray-green water-soaked lesions commonly start from leaf tips or leaf edges.',
-      'Lesions expand from the tip or margin and can create a scalded or burnt appearance.',
-      'Many cases show alternating light tan and darker reddish-brown bands or chevron-like patterns.',
-      'The leading edge of active lesions may appear yellow or gold, making affected fields look yellowish.',
-      'Edge lesions may look mottled or indistinct rather than sharply bordered.',
-      'Affected leaf tissue dries and turns straw-colored.',
-      'Panicle infection can discolor florets or hulls from light to dark reddish brown.',
-      'Severe panicle infection may cause sterility or abortion of developing kernels.',
+      'Grey-green, water-soaked patches start at the leaf tip or edge.',
+      'They spread into light tan and red-brown bands.',
+      'The growing edge can look yellow or gold.',
+      'The dead part dries to a straw colour.',
+    ],
+    spread: [
+      'Wet weather and splashing water.',
+      'Plants set close together, and too much nitrogen.',
+      'Infected seed and stubble.',
     ],
     care: [
-      'Use certified seed free from the disease where available.',
-      'Plant resistant varieties when available locally.',
-      'Avoid excessive nitrogen; use recommended rates or leaf color chart guidance.',
-      'Increase transplanting spacing or reduce dense canopy conditions where practical.',
-      'Keep silicon nutrition adequate where soils are deficient.',
-      'Remove weeds in and around fields.',
-      'Plow under rice stubble and remove infected ratoons where recommended.',
-      'Manage infected fields with next-season prevention because in-season rescue options are limited.',
+      'Avoid too much nitrogen.',
+      'Give plants more space next season.',
+      'Remove weeds in and around the field.',
+      'Plow under stubble where recommended.',
+      'Start next season with certified clean seed. Little can be done once '
+          'it has spread.',
     ],
-    chemical: [
-      'Registered fungicide seed treatments or foliar sprays may reduce disease in some systems; follow local labels and extension advice.',
-    ],
-    source: 'Sri Lanka RRDI, Plantix, IRRI Rice Knowledge Bank',
+    chemical: 'Registered seed treatments or leaf sprays may help in some '
+        'fields. Follow the label and local advice.',
+    confusedWith: {
+      'bacterial_leaf_blight':
+          'A fresh cut leaf held in clear water lets out a milky stream.',
+      'rice_blast': 'Longer marks, pointed at both ends.',
+    },
+    source: 'RRDI Sri Lanka, Plantix, IRRI',
   ),
-};
+];
 
-DiseaseGuide? diseaseGuide(String? diseaseId) =>
-    _guides[diseaseId?.toLowerCase().replaceAll(RegExp('[_ ]'), '')];
+String _key(String id) => id.toLowerCase().replaceAll(RegExp('[_ ]'), '');
+
+DiseaseGuide? diseaseGuide(String? diseaseId) {
+  if (diseaseId == null) return null;
+  for (final guide in diseaseGuides) {
+    if (_key(guide.id) == _key(diseaseId)) return guide;
+  }
+  return null;
+}
 
 /// The same fields as a document in the Firestore `Disease` collection.
 Map<String, dynamic>? localDiseaseInfo(String? diseaseId) {

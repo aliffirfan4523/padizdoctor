@@ -30,9 +30,8 @@ class ScanService {
       CombineLatestStream.combine2(
         local.map((scans) => scans.map(_toListItem).toList()),
         // Cloud scans must never hide or delay the ones on the phone.
-        cloud
-            .onErrorReturn(const <Map<String, dynamic>>[])
-            .startWith(const <Map<String, dynamic>>[]),
+        cloud.onErrorReturn(const <Map<String, dynamic>>[]).startWith(
+            const <Map<String, dynamic>>[]),
         (local, cloud) => [...local, ...cloud]..sort((a, b) {
             final x = a['record']['timestamp'] as Timestamp?;
             final y = b['record']['timestamp'] as Timestamp?;
@@ -53,6 +52,7 @@ class ScanService {
       'record_id': scan['record']['image_id'],
       'image': scan['image'],
       'result': result,
+      'results': results,
       'disease': localDiseaseInfo(result['disease_id'] as String?) ??
           <String, dynamic>{},
     };
@@ -66,61 +66,61 @@ class ScanService {
       if (user == null) return Stream.value([]);
 
       return FirebaseFirestore.instance
-        .collection('DiagnosisRecord')
-        .where('user_id', isEqualTo: userId)
-        .orderBy('timestamp', descending: true)
-        .snapshots()
-        .switchMap((recordSnap) {
-      if (recordSnap.docs.isEmpty) return Stream.value([]);
+          .collection('DiagnosisRecord')
+          .where('user_id', isEqualTo: userId)
+          .orderBy('timestamp', descending: true)
+          .snapshots()
+          .switchMap((recordSnap) {
+        if (recordSnap.docs.isEmpty) return Stream.value([]);
 
-      final streams = recordSnap.docs.map((doc) {
-        final recordData = doc.data();
+        final streams = recordSnap.docs.map((doc) {
+          final recordData = doc.data();
 
-        final imageStream = FirebaseFirestore.instance
-            .collection('ImageFile')
-            .doc(recordData['image_id'])
-            .snapshots();
+          final imageStream = FirebaseFirestore.instance
+              .collection('ImageFile')
+              .doc(recordData['image_id'])
+              .snapshots();
 
-        final resultStream = FirebaseFirestore.instance
-            .collection('DiagnosisResult')
-            .where('record_id', isEqualTo: doc.id)
-            .limit(1)
-            .snapshots();
+          final resultStream = FirebaseFirestore.instance
+              .collection('DiagnosisResult')
+              .where('record_id', isEqualTo: doc.id)
+              .limit(1)
+              .snapshots();
 
-        return CombineLatestStream.combine2(
-          imageStream,
-          resultStream,
-          (img, res) => (img: img, res: res),
-        ).switchMap((data) {
-          final resultData =
-              data.res.docs.isNotEmpty ? data.res.docs.first.data() : null;
-          final diseaseId = resultData?['disease_id'] as String?;
+          return CombineLatestStream.combine2(
+            imageStream,
+            resultStream,
+            (img, res) => (img: img, res: res),
+          ).switchMap((data) {
+            final resultData =
+                data.res.docs.isNotEmpty ? data.res.docs.first.data() : null;
+            final diseaseId = resultData?['disease_id'] as String?;
 
-          if (diseaseId == null) {
-            return Stream.value({
-              'record': recordData,
-              'record_id': doc.id,
-              'image': data.img.data() ?? {},
-              'result': resultData ?? {},
-              'disease': {},
-            });
-          }
+            if (diseaseId == null) {
+              return Stream.value({
+                'record': recordData,
+                'record_id': doc.id,
+                'image': data.img.data() ?? {},
+                'result': resultData ?? {},
+                'disease': {},
+              });
+            }
 
-          return FirebaseFirestore.instance
-              .collection('Disease')
-              .doc(diseaseId)
-              .snapshots()
-              .map((diseaseDoc) => {
-                    'record': recordData,
-                    'record_id': doc.id,
-                    'image': data.img.data() ?? {},
-                    'result': resultData ?? {},
-                    'disease': diseaseDoc.data() ?? {},
-                  });
-        });
-      }).toList();
-      return CombineLatestStream.list(streams);
-    });
+            return FirebaseFirestore.instance
+                .collection('Disease')
+                .doc(diseaseId)
+                .snapshots()
+                .map((diseaseDoc) => {
+                      'record': recordData,
+                      'record_id': doc.id,
+                      'image': data.img.data() ?? {},
+                      'result': resultData ?? {},
+                      'disease': diseaseDoc.data() ?? {},
+                    });
+          });
+        }).toList();
+        return CombineLatestStream.list(streams);
+      });
     }); // end authStateChanges switchMap
   }
 }
@@ -138,12 +138,12 @@ Map<String, dynamic> localAnalysisData(Map<String, dynamic> scan) {
 
 // Logic to join the 4 collections needed for this screen
 Future<Map<String, dynamic>> fetchFullAnalysisData(
-    String recordId, String imageId, {
-    Map<String, dynamic>? cachedImageData,
-    Map<String, dynamic>? cachedRecordData,
+  String recordId,
+  String imageId, {
+  Map<String, dynamic>? cachedImageData,
+  Map<String, dynamic>? cachedRecordData,
 }) async {
-  final local =
-      await LocalScanStore.instance.load(currentUserId, recordId);
+  final local = await LocalScanStore.instance.load(currentUserId, recordId);
   if (local != null) return localAnalysisData(local);
 
   final db = FirebaseFirestore.instance;

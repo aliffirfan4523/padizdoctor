@@ -9,7 +9,8 @@ import 'package:padizdoctor/core/services/local_scan_store.dart';
 import 'package:padizdoctor/core/utils/scan_image.dart';
 import 'package:padizdoctor/features/camera_gallery/services/gallery_service.dart';
 import 'package:padizdoctor/features/user/services/my_history_service.dart';
-import 'package:padizdoctor/features/user/widgets/scan_card.dart';
+import 'package:padizdoctor/features/user/services/scan_summary.dart';
+import 'package:padizdoctor/features/user/widgets/scan_tile.dart';
 import 'package:padizdoctor/model/model.dart';
 
 final _png = base64Decode(
@@ -92,23 +93,30 @@ void main() {
     expect(isCloudImage('https://example.com/a.jpg'), isTrue);
   });
 
-  testWidgets('the history card shows a photo from the phone', (tester) async {
+  testWidgets('a history tile shows a photo from the phone', (tester) async {
     final photo = File('${dir.path}/7.png')..writeAsBytesSync(_png);
     await tester.runAsync(() async {
       await tester.pumpWidget(MaterialApp(
         home: Scaffold(
-          body: ScanCard(
-            userId: 'u', title: 'Rice Blast', subtitle: 'High',
-            recordId: '7', imageId: '7', detail: '', time: '',
-            imagePath: photo.path, statusColor: Colors.red,
-            statusIcon: Icons.warning,
+          body: SizedBox(
+            width: 160,
+            child: ScanTile(
+              ScanSummary({
+                'record': {'image_id': '7'},
+                'record_id': '7',
+                'image': {'file_name': photo.path},
+                'result': {'disease_id': 'rice_blast', 'confidence_score': .75},
+              }),
+              onTap: () {},
+            ),
           ),
         ),
       ));
       await Future.delayed(const Duration(milliseconds: 300));
     });
     await tester.pump();
-    expect(find.byIcon(Icons.broken_image), findsNothing);
+    expect(find.text('Rice Blast'), findsOneWidget);
+    expect(find.text('75%'), findsOneWidget);
     expect(tester.widget<RawImage>(find.byType(RawImage)).image, isNotNull);
   });
 }

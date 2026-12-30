@@ -1,9 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:padizdoctor/core/services/session.dart';
-import 'package:padizdoctor/features/auth/screens/signin_screen.dart';
-import 'package:padizdoctor/features/settings/services/settings_controller.dart';
-import 'package:padizdoctor/features/settings/services/settings_service.dart';
+import 'package:padizdoctor/features/auth/screens/choose_screen.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
@@ -20,12 +18,10 @@ void main() {
     expect(startRoute(prefs, signedIn: false), '/login');
   });
 
-  testWidgets('the sign-in screen opens the app as a guest', (tester) async {
+  testWidgets('the first screen opens the app as a guest', (tester) async {
     SharedPreferences.setMockInitialValues({'isFirstTime': false});
     await tester.pumpWidget(MaterialApp(
-      home: Builder(
-          builder: (context) => SignInScreen(context,
-              controller: SettingsController(SettingsService()))),
+      home: const ChooseScreen(),
       routes: {'/home': (_) => const Text('home page')},
     ));
     final button = find.text('Continue as guest');
