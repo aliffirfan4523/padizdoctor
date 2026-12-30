@@ -46,7 +46,7 @@ class LocationService {
       final response = await http.get(url, headers: {
         'User-Agent': 'PadizDoctor/1.0',
         'Accept-Language': 'en',
-      });
+      }).timeout(const Duration(seconds: 5));
 
       if (response.statusCode == 200) {
         final data = json.decode(response.body);

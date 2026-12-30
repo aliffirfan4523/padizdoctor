@@ -495,14 +495,14 @@ class _AnalysisResultsScreenState extends State<AnalysisResultsScreen> {
                               const Divider(),
                               const SizedBox(height: 16),
                               const Text(
-                                "AI Recommendations",
+                                "Recommendations",
                                 style: TextStyle(
                                     fontSize: 20, fontWeight: FontWeight.bold),
                               ),
                               const SizedBox(height: 16),
                               if (diseaseSuggestions.isEmpty)
                                 const Text(
-                                    "No specific AI recommendations found for this detection.")
+                                    "No recommendations found for this detection.")
                               else
                                 ...diseaseSuggestions
                                     .map((sug) => buildSuggestionCard(sug))
@@ -556,9 +556,9 @@ class _AnalysisResultsScreenState extends State<AnalysisResultsScreen> {
       String? diseaseId, Map<String, dynamic> diseasesMap) {
     if (diseaseId == 'Healthy' || diseaseId == null) {
       return {
-        'disease_name': 'Healthy Crop',
-        'description': 'No diseases were detected in this scan. '
-            'Your paddy crop appears to be in good health.',
+        'disease_name': 'No Disease Detected',
+        'description': 'This scan found none of the four diseases the app '
+            'knows. That does not prove the crop is healthy.',
       };
     }
     final found = diseasesMap[diseaseId];

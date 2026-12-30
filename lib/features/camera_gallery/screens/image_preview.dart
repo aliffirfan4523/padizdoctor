@@ -6,7 +6,6 @@ import 'package:geolocator/geolocator.dart';
 import 'package:padizdoctor/core/services/location_service.dart';
 import 'package:padizdoctor/features/camera_gallery/screens/analysis_confirmation.dart';
 import 'package:padizdoctor/features/camera_gallery/services/image_edit_service.dart';
-import 'package:padizdoctor/features/camera_gallery/screens/upload_loading.dart';
 import 'package:padizdoctor/features/camera_gallery/widget/ToolItem.dart';
 
 import '../../../model/llm_result.dart';
@@ -92,107 +91,6 @@ class _ReviewCapturePageState extends State<ReviewCapturePage>
   }
 
   // ---------------- HELPERS ----------------
-
-  /// Parses bbox from either List [x1,y1,x2,y2] or Map {"x1","y1","x2","y2"}.
-  static double _bbox(dynamic bbox, int listIdx, String mapKey) {
-    if (bbox is List) return (bbox[listIdx] as num).toDouble();
-    if (bbox is Map) return (bbox[mapKey] as num).toDouble();
-    throw Exception('Unexpected bbox format: ${bbox.runtimeType}');
-  }
-
-  /// Parses the treatment field which may be a plain String or a Map
-  /// (e.g. {"organic": "...", "chemical": "..."}).
-  /// Prefers `treatment_text` (pre-flattened string) when available.
-  static String _parseTreatment(Map<String, dynamic> detail) {
-    // 1. Prefer treatment_text if present (always a string).
-    if (detail['treatment_text'] is String) {
-      return detail['treatment_text'] as String;
-    }
-
-    final raw = detail['treatment'];
-
-    // 2. Already a string – use directly.
-    if (raw is String) return raw;
-
-    // 3. It's a Map – join the values.
-    if (raw is Map) {
-      final parts = <String>[];
-      raw.forEach((key, value) {
-        if (value is String && value.isNotEmpty) {
-          parts.add('${key[0].toUpperCase()}${key.substring(1)}: $value');
-        }
-      });
-      return parts.isNotEmpty ? parts.join('\n') : 'Consult a specialist.';
-    }
-
-    // 4. Fallback.
-    return 'Consult a specialist.';
-  }
-
-  /// Parses expert_advice, which always has the shape:
-  /// {
-  ///   "status": "success",
-  ///   "results": {
-  ///     // Healthy:
-  ///     "Healthy": { "health_status": "Healthy", "advice": "..." }
-  ///     // OR diseased:
-  ///     "rice_blast": { "severity": "...", "treatment": "...", "symptoms": [...], "source": "..." }
-  ///   }
-  /// }
-  static List<ExpertAdvice> _parseExpertAdvice(Map<String, dynamic> raw) {
-    // The actual data lives inside "results". Fall back to the top-level map
-    // for older API responses that don't have the wrapper.
-    final Map<String, dynamic> results =
-        (raw['results'] as Map?)?.cast<String, dynamic>() ?? raw;
-
-    // Iterate over every entry in results.
-    final List<ExpertAdvice> advice = [];
-    for (final entry in results.entries) {
-      final val = entry.value;
-
-      // Skip metadata keys that are just strings/primitives (e.g., "status": "success")
-      if (val is! Map) continue;
-
-      if (entry.key == 'Healthy') {
-        // Healthy entry inside "results"
-        final detail = val.cast<String, dynamic>();
-        advice.add(ExpertAdvice(
-          diseaseName: 'Healthy',
-          status: detail['health_status'] ?? 'Healthy',
-          severity: 'None',
-          treatment:
-              detail['advice'] ?? raw['advice'] ?? 'No treatment needed.',
-          symptoms: 'None',
-          source: 'AI Inference',
-        ));
-      } else {
-        // Disease entry.
-        final detail = val.cast<String, dynamic>();
-        advice.add(ExpertAdvice(
-          diseaseName: entry.key,
-          status: entry.key,
-          severity: detail['severity'] ?? 'unknown',
-          treatment: _parseTreatment(detail),
-          symptoms: (detail['symptoms'] as List? ?? []).join(', '),
-          source: detail['source'] ?? 'AI Inference',
-        ));
-      }
-    }
-
-    // Should never be empty, but guard anyway.
-    if (advice.isEmpty) {
-      advice.add(ExpertAdvice(
-        diseaseName: 'Healthy',
-        status: 'Healthy',
-        severity: 'None',
-        treatment: 'No treatment needed.',
-        symptoms: 'None',
-        source: 'AI Inference',
-      ));
-    }
-
-    return advice;
-  }
 
   // ---------------- HEADER ----------------
   AppBar _buildHeader(BuildContext context) {
@@ -391,9 +289,9 @@ class _ReviewCapturePageState extends State<ReviewCapturePage>
                 return;
               }
 
-              // ── Phase 1: API inference ──────────────────────────────────
-              // Inner try/catch handles ML/API errors (blurry image, server
-              // errors, bad format). On failure → AnalysisFailed screen.
+              // ── Phase 1: detection on this phone ───────────────────────
+              // Inner try/catch handles detection errors (blurry image,
+              // bad format). On failure → AnalysisFailed screen.
               LlmResult? llmResult;
               Position? scanPosition;
               String? locationName;
@@ -402,7 +300,7 @@ class _ReviewCapturePageState extends State<ReviewCapturePage>
 
                 // Capture GPS location in parallel with inference
                 final locationFuture = LocationService.getCurrentPosition();
-                final result = await inferenceImage(widget.editedImage);
+                llmResult = await scanPhoto(widget.editedImage);
                 scanPosition = await locationFuture;
 
                 // Reverse geocode in background (don't block the flow)
@@ -413,51 +311,16 @@ class _ReviewCapturePageState extends State<ReviewCapturePage>
                   );
                 }
 
-                llmResult = LlmResult(
-                  detections: [
-                    for (var det in result['detections'])
-                      BoundingBoxes(
-                        confidence:
-                            (det['confidence'] as num?)?.toDouble() ?? 0.0,
-                        label: det['class'] ?? 'unknown',
-                        x1: _bbox(det['bbox'], 0, 'x1'),
-                        y1: _bbox(det['bbox'], 1, 'y1'),
-                        x2: _bbox(det['bbox'], 2, 'x2'),
-                        y2: _bbox(det['bbox'], 3, 'y2'),
-                        width: _bbox(det['bbox'], 2, 'x2') -
-                            _bbox(det['bbox'], 0, 'x1'),
-                        height: _bbox(det['bbox'], 3, 'y2') -
-                            _bbox(det['bbox'], 1, 'y1'),
-                      )
-                  ],
-                  count: (result['count'] as num).toInt(),
-                  processing_time_ms:
-                      (result['processing_time_ms'] as num).toDouble(),
-                  expert_advice: _parseExpertAdvice(result['expert_advice']),
-                  original_height: (result['original_height'] as num).toInt(),
-                  original_width: (result['original_width'] as num).toInt(),
-                );
               } on Exception catch (inferenceError) {
                 setState(() => widget._isAnalyzing = false);
                 if (!context.mounted) return;
                 // inferenceError: $inferenceError
                 final errorStr = inferenceError.toString();
-                final isNetworkError = errorStr.contains('SocketException') ||
-                    errorStr.contains('ClientException') ||
-                    errorStr.contains('Failed host lookup') ||
-                    errorStr.contains('Connection refused') ||
-                    errorStr.contains('NETWORK_ERROR') ||
-                    errorStr.contains('status: 500') ||
-                    errorStr.contains('status: 503') ||
-                    errorStr.contains('status: 504');
-
                 Navigator.push(
                   context,
                   MaterialPageRoute(
                     builder: (_) => AnalysisConfirmationScreen(
-                      state: isNetworkError
-                          ? ConfirmationState.uploadFailed
-                          : ConfirmationState.analysisFailed,
+                      state: ConfirmationState.analysisFailed,
                       imageFile: widget.editedImage,
                       errorMessage: errorStr.replaceAll('Exception: ', ''),
                     ),

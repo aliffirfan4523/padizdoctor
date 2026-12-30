@@ -185,7 +185,11 @@ class DiagnosticReportCard extends StatelessWidget {
                   const SizedBox(height: 8),
                   Row(
                     children: [
-                      _buildInfoBadge("Severity: $severity", Colors.orange),
+                      _buildInfoBadge(
+                          severity == 'Detected'
+                              ? severity
+                              : "Severity: $severity",
+                          Colors.orange),
                       const SizedBox(width: 12),
                       _buildInfoBadge(
                           "${(confidence * 100).toStringAsFixed(1)}% Confidence",

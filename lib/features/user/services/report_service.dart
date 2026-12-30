@@ -4,6 +4,7 @@ import 'dart:ui' as ui;
 
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart' show rootBundle;
 import 'package:http/http.dart' as http;
 import 'package:intl/intl.dart';
 import 'package:pdf/pdf.dart';
@@ -31,8 +32,10 @@ class ReportService {
   }) async {
     if (isCancelled?.call() ?? false) return;
     onProgress?.call('Loading fonts...');
-    final fontBase = await PdfGoogleFonts.poppinsRegular();
-    final fontBold = await PdfGoogleFonts.poppinsBold();
+    final fontBase = pw.Font.ttf(
+        await rootBundle.load('assets/fonts/Poppins-Regular.ttf'));
+    final fontBold = pw.Font.ttf(
+        await rootBundle.load('assets/fonts/Poppins-Bold.ttf'));
 
     final pdf = pw.Document(
       theme: pw.ThemeData.withFont(
@@ -249,7 +252,7 @@ class ReportService {
                         fontSize: 13, fontWeight: pw.FontWeight.bold)),
                 pw.SizedBox(height: 2),
                 pw.Text(
-                    'Severity: $sev  |  Confidence: ${conf.toStringAsFixed(1)}%',
+                    '${sev == 'Detected' ? sev : 'Severity: $sev'}  |  Confidence: ${conf.toStringAsFixed(1)}%',
                     style: const pw.TextStyle(fontSize: 10)),
               ],
             ),

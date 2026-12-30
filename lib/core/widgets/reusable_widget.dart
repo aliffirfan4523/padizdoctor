@@ -52,6 +52,7 @@ String formatTimestamp(Timestamp? timestamp) {
 Color getStatusColor(String? status) {
   final s = status?.toLowerCase() ?? "";
   if (s == "healthy" || s == "none") return Colors.green;
+  if (s == "detected") return const Color.fromARGB(255, 255, 94, 0);
   if (s == "low") return const Color.fromARGB(255, 255, 145, 0);
   if (s == "moderate" || s == "medium") return const Color.fromARGB(255, 255, 94, 0);
   if (s == "high") return const Color.fromARGB(255, 255, 18, 0);
@@ -62,7 +63,11 @@ Color getStatusColor(String? status) {
 IconData getStatusIcon(String? status) {
   final s = status?.toLowerCase() ?? "";
   if (s == "healthy" || s == "none") return Icons.check_circle;
-  if (s == "low" || s == "moderate" || s == "medium" || s == "high") {
+  if (s == "detected" ||
+      s == "low" ||
+      s == "moderate" ||
+      s == "medium" ||
+      s == "high") {
     return Icons.warning;
   }
   if (s == "very high") return Icons.error;

@@ -1,4 +1,3 @@
-import 'dart:convert';
 import 'dart:io';
 import 'dart:typed_data';
 
@@ -6,118 +5,59 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:file_picker/file_picker.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:geolocator/geolocator.dart';
-import 'package:http/http.dart' as http;
 
+import '../../../core/services/disease_detector.dart';
 import '../../../core/services/local_scan_store.dart';
+import '../../../core/utils/disease_info.dart';
 import '../../../model/model.dart';
 
-Future<Map<String, dynamic>> checkImageBlur(PlatformFile imageFile) async {
-  final uri = Uri.parse(
-    'https://api.padizdoctor.me/check-blur/',
-  );
-
-  final request = http.MultipartRequest('POST', uri);
-
-  if (imageFile.path != null) {
-    request.files.add(
-      await http.MultipartFile.fromPath(
-        'file',
-        imageFile.path!,
-      ),
-    );
-  } else if (imageFile.bytes != null) {
-    request.files.add(
-      http.MultipartFile.fromBytes(
-        'file',
-        imageFile.bytes!,
-        filename: imageFile.name,
-      ),
-    );
-  } else {
-    throw Exception("Invalid image file");
-  }
-
-  final response = await request.send();
-  final body = await response.stream.bytesToString();
-
-  if (response.statusCode == 200) {
-    return json.decode(body);
-  } else {
-    throw Exception("Blur check failed: $body");
-  }
+/// Finds diseases in the photo on this phone and adds the built-in guide for
+/// each one. Throws if the photo is too blurry to read.
+Future<LlmResult> scanPhoto(PlatformFile imageFile) async {
+  // Read the bytes now: Android can clear file_picker's cached copy.
+  final photo = imageFile.bytes ?? await File(imageFile.path!).readAsBytes();
+  return resultFromDetection(await DiseaseDetector.instance.detect(photo));
 }
 
-Future<Map<String, dynamic>> inferenceImage(PlatformFile imageFile) async {
-  final uri = Uri.parse(
-    'https://api.padizdoctor.me/detect',
+LlmResult resultFromDetection(DetectionOutcome outcome) {
+  if (outcome.isTooBlurry) {
+    throw Exception(
+        "The image is too blurry. Please try again with better lighting.");
+  }
+  final diseases = outcome.detections.map((d) => d.label).toSet();
+  return LlmResult(
+    detections: outcome.detections,
+    count: outcome.detections.length,
+    processing_time_ms: outcome.processingTimeMs,
+    original_width: outcome.width,
+    original_height: outcome.height,
+    expert_advice: diseases.isEmpty
+        ? [
+            ExpertAdvice(
+              // The rest of the app uses this id for "nothing found".
+              diseaseName: 'Healthy',
+              status: 'Healthy',
+              severity: 'None',
+              treatment: 'The scan found none of the four diseases it knows. '
+                  'If the leaf looks damaged, take a closer photo or ask an '
+                  'agricultural specialist.',
+              symptoms: 'None',
+              source: 'PadizDoctor',
+            )
+          ]
+        : [
+            for (final disease in diseases)
+              ExpertAdvice(
+                diseaseName: disease,
+                status: disease,
+                // Detection doesn't measure how severe the disease is.
+                severity: 'Detected',
+                treatment: diseaseGuide(disease)!.treatmentText,
+                symptoms: diseaseGuide(disease)!.symptoms.join(' '),
+                source: diseaseGuide(disease)!.source,
+              )
+          ],
   );
-  final String extension = imageFile.extension ?? 'jpg';
-  final request = http.MultipartRequest('POST', uri);
-
-  // Add user_id for backend LLM logging (TC-TPS-006)
-  final user = FirebaseAuth.instance.currentUser;
-  if (user != null) {
-    request.fields['user_id'] = user.uid;
-  }
-
-  // Eagerly read bytes before building the request.
-  // MultipartFile.fromPath() opens the file lazily when the request is sent,
-  // which can fail if the file_picker cache file was evicted by Android.
-  final Uint8List imageBytes;
-  if (imageFile.bytes != null) {
-    imageBytes = imageFile.bytes!;
-  } else if (imageFile.path != null) {
-    final file = File(imageFile.path!);
-    if (!await file.exists()) {
-      throw Exception(
-          'Image file no longer exists at path: ${imageFile.path}. Try picking the image again.');
-    }
-    imageBytes = await file.readAsBytes();
-  } else {
-    throw Exception('Invalid image file: no path or bytes available.');
-  }
-
-  request.files.add(
-    http.MultipartFile.fromBytes(
-      'file',
-      imageBytes,
-      filename: imageFile.name,
-      contentType: http.MediaType('image', extension),
-    ),
-  );
-
-  try {
-    final streamedResponse = await request.send();
-    final response = await http.Response.fromStream(streamedResponse);
-
-    // Cloudflare returns 5xx for tunnel offline
-    if (response.statusCode >= 500) {
-      throw Exception('NETWORK_ERROR: Server returned ${response.statusCode}');
-    }
-
-    final decodedData = json.decode(response.body);
-
-    if (response.statusCode == 200) {
-      return decodedData;
-    }
-    if (response.statusCode == 422) {
-      String errorMessage = decodedData['detail'] ?? "Validation error";
-
-      if (errorMessage == "BLURRY_IMAGE") {
-        throw Exception(
-            "The image is too blurry. Please try again with better lighting.");
-      }
-      throw Exception(errorMessage);
-    }
-
-    // Generic failure (404, etc.)
-    throw Exception("Inference failed with status: ${response.statusCode}");
-  } catch (e) {
-    if (e is FormatException || e.toString().contains('NETWORK_ERROR')) {
-      throw Exception('NETWORK_ERROR: $e');
-    }
-    rethrow;
-  }
 }
 
 Future<PlatformFile?> pickPaddyImage() async {
@@ -233,7 +173,7 @@ Map<String, dynamic> buildLocalScan(
       record_id: id,
       source: advice.source,
       text: advice.treatment,
-      type: 'LLM_ANALYSIS',
+      type: 'Built-in guide',
     ).toJson());
   }
 
