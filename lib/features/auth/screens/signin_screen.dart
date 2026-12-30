@@ -1,3 +1,4 @@
+import 'package:padizdoctor/core/services/session.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:padizdoctor/features/auth/services/auth_service.dart';
@@ -70,6 +71,12 @@ class _SignInScreenState extends State<SignInScreen> {
       );
       debugPrint("Error: ${error.toString()}");
     }
+  }
+
+  Future<void> _continueAsGuest() async {
+    await setGuest(true);
+    if (!mounted) return;
+    Navigator.pushReplacementNamed(context, AppRoutes.home);
   }
 
   Future<void> _handleGoogleSignIn() async {
@@ -179,9 +186,9 @@ class _SignInScreenState extends State<SignInScreen> {
                     signUpOption(),
                     const SizedBox(height: 20),
 
-                    // Google Sign In with bottom spacing
+                    // Google Sign In
                     Padding(
-                      padding: const EdgeInsets.only(bottom: 40.0),
+                      padding: const EdgeInsets.only(bottom: 16.0),
                       child: ElevatedButton(
                         onPressed: _isLoading ? null : _handleGoogleSignIn,
                         style: ElevatedButton.styleFrom(
@@ -196,6 +203,27 @@ class _SignInScreenState extends State<SignInScreen> {
                           'Sign in with Google',
                           style: TextStyle(fontSize: 16),
                         ),
+                      ),
+                    ),
+                    OutlinedButton(
+                      onPressed: _isLoading ? null : _continueAsGuest,
+                      style: OutlinedButton.styleFrom(
+                        foregroundColor: Colors.white,
+                        side: const BorderSide(color: Colors.white, width: 2),
+                        minimumSize: const Size(double.infinity, 50),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(16),
+                        ),
+                      ),
+                      child: const Text('Continue as guest',
+                          style: TextStyle(fontSize: 16)),
+                    ),
+                    const Padding(
+                      padding: EdgeInsets.only(top: 8, bottom: 40),
+                      child: Text(
+                        'No internet needed. Your scans stay on this phone.',
+                        textAlign: TextAlign.center,
+                        style: TextStyle(color: Colors.white),
                       ),
                     ),
                   ],

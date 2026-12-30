@@ -1,3 +1,4 @@
+import 'package:padizdoctor/core/services/session.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:firebase_storage/firebase_storage.dart';
@@ -141,9 +142,8 @@ Future<Map<String, dynamic>> fetchFullAnalysisData(
     Map<String, dynamic>? cachedImageData,
     Map<String, dynamic>? cachedRecordData,
 }) async {
-  final uid = FirebaseAuth.instance.currentUser?.uid;
   final local =
-      uid == null ? null : await LocalScanStore.instance.load(uid, recordId);
+      await LocalScanStore.instance.load(currentUserId, recordId);
   if (local != null) return localAnalysisData(local);
 
   final db = FirebaseFirestore.instance;

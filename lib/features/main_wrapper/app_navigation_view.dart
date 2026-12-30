@@ -1,3 +1,4 @@
+import 'package:padizdoctor/core/services/session.dart';
 import 'dart:async';
 
 import 'package:cloud_firestore/cloud_firestore.dart';
@@ -29,7 +30,12 @@ class _MainNavigationViewState extends State<MainNavigationView> {
   void initState() {
     super.initState();
     final user = FirebaseAuth.instance.currentUser;
-    final uid = user!.uid;
+    if (user == null) {
+      _userData = {'user_id': guestUserId, 'fullName': 'Guest'};
+      _loading = false;
+      return;
+    }
+    final uid = user.uid;
 
     _userSub = FirebaseFirestore.instance
         .collection('users')
@@ -40,7 +46,7 @@ class _MainNavigationViewState extends State<MainNavigationView> {
 
       setState(() {
         _userData = {
-          ...doc.data()!,
+          ...?doc.data(),
           'user_id': doc.id,
         };
         _loading = false;

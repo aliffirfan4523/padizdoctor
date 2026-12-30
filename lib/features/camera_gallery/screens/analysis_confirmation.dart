@@ -1,7 +1,7 @@
+import 'package:padizdoctor/core/services/session.dart';
 import 'dart:io';
 
 import 'package:file_picker/file_picker.dart';
-import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:padizdoctor/app.dart';
@@ -52,7 +52,7 @@ class AnalysisConfirmationScreen extends StatelessWidget {
   /// Navigates to the results screen and removes the full back-stack so the
   /// back button on the results screen returns to home, not this page.
   void _viewResults(BuildContext context) {
-    final uid = FirebaseAuth.instance.currentUser?.uid ?? '';
+    final uid = currentUserId;
     Navigator.of(context).pushNamedAndRemoveUntil(
       AppRoutes.analysisResult,
       (route) => route.isFirst, // keep only the very first route (home)

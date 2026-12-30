@@ -1,5 +1,5 @@
+import 'package:padizdoctor/core/services/session.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
-import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:padizdoctor/features/user/screens/detection_analysis_result.dart';
@@ -152,16 +152,18 @@ class _MyActivityState extends State<MyActivity> {
 
   @override
   Widget build(BuildContext context) {
-    final userId = FirebaseAuth.instance.currentUser?.uid;
-    if (userId == null) return const SizedBox.shrink();
+    final userId = currentUserId;
 
     return StreamBuilder<DocumentSnapshot>(
-      stream: FirebaseFirestore.instance
-          .collection('users')
-          .doc(userId)
-          .collection('activitySummary')
-          .doc('stats')
-          .snapshots(),
+      // A guest has no totals in the cloud.
+      stream: userId == guestUserId
+          ? null
+          : FirebaseFirestore.instance
+              .collection('users')
+              .doc(userId)
+              .collection('activitySummary')
+              .doc('stats')
+              .snapshots(),
       builder: (context, statsSnapshot) {
         final statsDoc = statsSnapshot.data;
         return StreamBuilder<List<Map<String, dynamic>>>(
@@ -200,7 +202,7 @@ class _MyActivityState extends State<MyActivity> {
                               child: EmptyActivityState(
                                 onScanPressed: () async {
                                   final prefs = await SharedPreferences.getInstance();
-                                  final userId = FirebaseAuth.instance.currentUser?.uid;
+                                  final userId = currentUserId;
                                   final hasSeenCameraInstructions =
                                       prefs.getBool('hasSeenCameraInstructions_$userId') ?? false;
 
@@ -522,7 +524,7 @@ class _MyActivityState extends State<MyActivity> {
                             builder: (context) => AnalysisResultsScreen(
                               recordId: scan['record_id'],
                               imageId: scan['record']['image_id'],
-                              userId: FirebaseAuth.instance.currentUser!.uid,
+                              userId: currentUserId,
                               cachedImageData: scan['image'],
                               cachedRecordData: scan['record'],
                             ),
@@ -703,7 +705,7 @@ class _MyActivityState extends State<MyActivity> {
               ElevatedButton(
                 onPressed: () async {
                   final prefs = await SharedPreferences.getInstance();
-                  final userId = FirebaseAuth.instance.currentUser?.uid;
+                  final userId = currentUserId;
                   await prefs.setBool(
                       'hasSeenCameraInstructions_$userId', true);
 

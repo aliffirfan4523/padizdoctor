@@ -1,3 +1,4 @@
+import 'package:padizdoctor/core/services/session.dart';
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:padizdoctor/app.dart';
@@ -40,7 +41,8 @@ class _HomepageScreensState extends State<HomepageScreens> {
                     imageUrl: widget.user["profilePicture"] ??
                         "https://static.vecteezy.com/system/resources/previews/043/338/613/non_2x/round-anonymous-person-icon-vector.jpg",
                     placeholder: (context, url) => Icon(Icons.person_4_rounded),
-                    errorWidget: (context, url, error) => Icon(Icons.error),
+                    errorWidget: (context, url, error) =>
+                        Icon(Icons.person_4_rounded),
                   ),
                 ),
               ),
@@ -53,7 +55,9 @@ class _HomepageScreensState extends State<HomepageScreens> {
               textAlign: TextAlign.left,
             ),
             Text(
-              'Farmer ${widget.user["fullName"].toString()}',
+              widget.user['user_id'] == guestUserId
+                  ? 'Guest'
+                  : 'Farmer ${widget.user["fullName"] ?? ""}',
               style: TextStyle(fontSize: 16),
               textAlign: TextAlign.left,
             ),

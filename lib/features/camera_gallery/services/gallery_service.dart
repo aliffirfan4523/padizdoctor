@@ -1,9 +1,9 @@
+import 'package:padizdoctor/core/services/session.dart';
 import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:file_picker/file_picker.dart';
-import 'package:firebase_auth/firebase_auth.dart';
 import 'package:geolocator/geolocator.dart';
 
 import '../../../core/services/disease_detector.dart';
@@ -80,21 +80,20 @@ Future<PlatformFile?> pickPaddyImage() async {
 Future<String> addInferenceResultToHistory(
     LlmResult llmResult, PlatformFile imageFile,
     {Position? position, String? locationName}) async {
-  final user = FirebaseAuth.instance.currentUser;
-  if (user == null) return "";
+  final userId = currentUserId;
   try {
     final Uint8List photo =
         imageFile.bytes ?? await File(imageFile.path!).readAsBytes();
     final String nowId = DateTime.now().millisecondsSinceEpoch.toString();
     await LocalScanStore.instance.save(
-      userId: user.uid,
+      userId: userId,
       id: nowId,
       photo: photo,
       photoExtension: imageFile.extension ?? 'jpg',
       scan: buildLocalScan(
         llmResult,
         id: nowId,
-        userId: user.uid,
+        userId: userId,
         format: imageFile.extension ?? 'jpg',
         sizeBytes: photo.length,
         position: position,

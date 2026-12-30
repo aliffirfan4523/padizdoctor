@@ -1,3 +1,4 @@
+import 'package:padizdoctor/core/services/session.dart';
 import 'dart:async';
 
 import 'package:cloud_firestore/cloud_firestore.dart';
@@ -125,6 +126,7 @@ class AuthService {
   }
 
   Future<void> signOut() async {
+    await setGuest(false);
     final user = _auth.currentUser;
     if (user != null) {
       final prefs = await SharedPreferences.getInstance();

@@ -1,3 +1,4 @@
+import 'package:padizdoctor/core/services/session.dart';
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:fluentui_system_icons/fluentui_system_icons.dart';
@@ -24,6 +25,7 @@ class _MyProfileState extends State<MyProfile> {
   TextEditingController fullNameController = TextEditingController();
   TextEditingController emailController = TextEditingController();
   bool isNameChanged = false;
+  bool get _isGuest => widget.user['user_id'] == guestUserId;
   bool isEmailChanged = false;
 
   void loadUserData() {
@@ -102,7 +104,9 @@ class _MyProfileState extends State<MyProfile> {
           ),
           const SizedBox(height: 5),
           Text(
-            widget.user["email"] ?? "",
+            _isGuest
+                ? "Your scans stay on this phone"
+                : widget.user["email"] ?? "",
             style: const TextStyle(fontSize: 16, color: Colors.grey),
           ),
           const SizedBox(height: 30),
@@ -116,6 +120,7 @@ class _MyProfileState extends State<MyProfile> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
+                  if (!_isGuest) ...[
                   _buildSectionHeader(
                       "Personal Information", Icons.person_outline),
                   _buildCard(
@@ -205,6 +210,7 @@ class _MyProfileState extends State<MyProfile> {
                     ),
                   ),
                   const SizedBox(height: 25),
+                  ],
 
                   _buildSectionHeader("App Settings", Icons.settings_outlined),
                   _buildCard(
@@ -276,18 +282,20 @@ class _MyProfileState extends State<MyProfile> {
 
                   ElevatedButton.icon(
                     style: ElevatedButton.styleFrom(
-                      backgroundColor: isDark
-                          ? Colors.red.withValues(alpha: 0.1)
-                          : Colors.red.shade50,
-                      foregroundColor: Colors.red,
+                      backgroundColor: _isGuest
+                          ? Colors.green
+                          : isDark
+                              ? Colors.red.withValues(alpha: 0.1)
+                              : Colors.red.shade50,
+                      foregroundColor: _isGuest ? Colors.white : Colors.red,
                       minimumSize: const Size(double.infinity, 50),
                       shape: RoundedRectangleBorder(
                           borderRadius: BorderRadius.circular(12)),
                       elevation: 0,
                     ),
-                    icon: const Icon(Icons.logout),
-                    label: const Text("Log Out",
-                        style: TextStyle(
+                    icon: Icon(_isGuest ? Icons.login : Icons.logout),
+                    label: Text(_isGuest ? "Sign In" : "Log Out",
+                        style: const TextStyle(
                             fontSize: 16, fontWeight: FontWeight.bold)),
                     onPressed: () async {
                       Navigator.of(context).pushNamedAndRemoveUntil(
