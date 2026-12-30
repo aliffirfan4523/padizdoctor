@@ -20,6 +20,7 @@ import '../../camera_gallery/screens/scan_tips.dart';
 import '../../guide/screens/disease_guide.dart';
 import '../services/my_history_service.dart';
 import '../widgets/DiagnosticReportCard.dart';
+import '../widgets/ai_description.dart';
 import '../../../core/widgets/status_bar_cover.dart';
 
 class AnalysisResultsScreen extends StatefulWidget {
@@ -474,6 +475,7 @@ class _ResultViewState extends State<ResultView> {
           PillTab('Guide', onTap: () => openGuide(context, guide)),
       ]),
       const SizedBox(height: 20),
+      if (guide != null) AiDescription(guide),
       if (_symptoms)
         Text(disease.symptoms.isEmpty ? 'No symptoms saved.' : disease.symptoms,
             style: look.bodyText)
