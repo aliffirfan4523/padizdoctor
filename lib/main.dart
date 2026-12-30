@@ -15,8 +15,7 @@ void main() async {
   WidgetsFlutterBinding.ensureInitialized();
 
   // The screens are designed for an upright phone.
-  await SystemChrome.setPreferredOrientations(
-      [DeviceOrientation.portraitUp, DeviceOrientation.portraitDown]);
+  await SystemChrome.setPreferredOrientations([DeviceOrientation.portraitUp]);
 
   LicenseRegistry.addLicense(() async* {
     yield LicenseEntryWithLineBreaks(['Figtree'],

@@ -78,6 +78,8 @@ class _GalleryPickerState extends State<GalleryPicker>
             : ImageFormatGroup.yuv420,
       );
       await controller.initialize();
+      // Without this the preview turns when the phone is held sideways.
+      await controller.lockCaptureOrientation(DeviceOrientation.portraitUp);
       if (!mounted) return await controller.dispose();
       setState(() {
         _controller = controller;
