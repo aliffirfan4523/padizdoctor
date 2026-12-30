@@ -1,312 +1,243 @@
-import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
-import 'package:padizdoctor/app.dart';
-import 'package:padizdoctor/features/camera_gallery/screens/gallery.dart';
-import 'package:padizdoctor/features/homepage/services/homepage_service.dart';
-import 'package:padizdoctor/features/settings/services/settings_controller.dart';
-import 'package:padizdoctor/model/AppRoutes.dart';
+import 'package:flutter/services.dart';
 
-import '../../../core/widgets/Recent_Scans_List.dart';
-import '../../../core/widgets/reusable_header.dart';
-import 'package:shared_preferences/shared_preferences.dart';
+import '../../../core/services/session.dart';
+import '../../../core/theme/look.dart';
+import '../../../core/utils/scan_time.dart';
+import '../../../core/widgets/look_widgets.dart';
+import '../../camera_gallery/screens/scan_tips.dart';
+import '../../guide/screens/disease_guide.dart';
+import '../../user/services/my_history_service.dart';
+import '../../user/services/scan_summary.dart';
+import '../../user/widgets/scan_tile.dart';
+import '../../../core/widgets/status_bar_cover.dart';
 
 class HomepageScreens extends StatefulWidget {
-  HomepageScreens({super.key, required this.controller, required this.user});
-  final SettingsController controller;
-  var user = {};
+  final Map user;
+  final VoidCallback onSeeAll;
+  const HomepageScreens(
+      {super.key, required this.user, required this.onSeeAll});
   @override
   State<HomepageScreens> createState() => _HomepageScreensState();
 }
 
 class _HomepageScreensState extends State<HomepageScreens> {
-  final service = HomepageService();
-  var selectedIndex = 0;
+  late final _scans =
+      ScanService.getDetailedScans(widget.user['user_id'] as String);
+
+  @override
+  Widget build(BuildContext context) => HomeView(
+        name: widget.user['user_id'] == guestUserId
+            ? null
+            : widget.user['fullName'] as String?,
+        scans: _scans,
+        onSeeAll: widget.onSeeAll,
+        onOpenScan: (scan) =>
+            openScan(context, widget.user['user_id'] as String, scan),
+      );
+}
+
+class HomeView extends StatelessWidget {
+  final String? name;
+  final Stream<List<Map<String, dynamic>>> scans;
+  final VoidCallback onSeeAll;
+  final void Function(Map<String, dynamic> scan) onOpenScan;
+  const HomeView(
+      {super.key,
+      required this.name,
+      required this.scans,
+      required this.onSeeAll,
+      required this.onOpenScan});
 
   @override
   Widget build(BuildContext context) {
-    return SingleChildScrollView(
-        padding: EdgeInsets.only(left: 20.0, right: 20),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            AppBar(
-              leadingWidth: 55,
-              centerTitle: true,
-              leading: Padding(
-                padding: const EdgeInsets.all(10.0),
-                child: ClipRRect(
-                  borderRadius: BorderRadius.circular(40.0),
-                  child: CachedNetworkImage(
-                    imageUrl: widget.user["profilePicture"] ??
-                        "https://static.vecteezy.com/system/resources/previews/043/338/613/non_2x/round-anonymous-person-icon-vector.jpg",
-                    placeholder: (context, url) => Icon(Icons.person_4_rounded),
-                    errorWidget: (context, url, error) => Icon(Icons.error),
-                  ),
+    final look = Look.of(context);
+    return AnnotatedRegion<SystemUiOverlayStyle>(
+      value: SystemUiOverlayStyle.light,
+      child: StatusBarCover(child: SingleChildScrollView(
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          _hero(context),
+          Container(
+            color: look.panel,
+            padding: const EdgeInsets.fromLTRB(22, 0, 22, 0),
+            child: Transform.translate(
+              // The panel starts inside the photo.
+              offset: const Offset(0, 22 - PanelTop.height),
+              child: Column(children: [
+                LinkRow(
+                  icon: Icons.menu_book_rounded,
+                  title: 'Disease guide',
+                  subtitle: '4 diseases and their treatment',
+                  onTap: () => openGuide(context),
                 ),
-              ),
-              title: Text("PadizDoctor"),
-            ),
-            SizedBox(height: 20),
-            Text(
-              'Good Morning,',
-              style: TextStyle(fontSize: 24, fontWeight: FontWeight.bold),
-              textAlign: TextAlign.left,
-            ),
-            Text(
-              'Farmer ${widget.user["fullName"].toString()}',
-              style: TextStyle(fontSize: 16),
-              textAlign: TextAlign.left,
-            ),
-            SizedBox(height: 30),
-            Container(
-              child: _buildAICard(),
-            ),
-            SizedBox(height: 15),
-            /*
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                Text("Weekly Summary",
-                    style:
-                        TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
-                TextButton(
-                  child: Text("View Report"),
-                  onPressed: () {},
-                )
-              ],
-            ),
-            SizedBox(height: 10),
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-              children: [
-                Expanded(
-                  child: Card(
-                    child: Container(
-                      padding: EdgeInsets.all(10),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text("Crop Health",
-                              style: TextStyle(
-                                  fontSize: 12, fontWeight: FontWeight.bold)),
-                          SizedBox(height: 8),
-                          Text("Healthy", style: TextStyle(fontSize: 12)),
-                        ],
-                      ),
+                const SizedBox(height: 10),
+                Row(children: [
+                  Expanded(child: Text('Recent scans', style: look.section)),
+                  TextButton(
+                    onPressed: onSeeAll,
+                    style: TextButton.styleFrom(
+                      foregroundColor: look.green,
+                      minimumSize: const Size(44, 44),
+                      padding: const EdgeInsets.only(left: 12),
+                      textStyle: const TextStyle(
+                          fontFamily: Look.font,
+                          fontSize: 15,
+                          fontWeight: FontWeight.w600),
                     ),
+                    child: const Text('See all'),
                   ),
-                ),
-                Expanded(
-                  child: Card(
-                    child: Container(
-                      padding: EdgeInsets.all(10),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text("Crop Health",
-                              style: TextStyle(
-                                  fontSize: 12, fontWeight: FontWeight.bold)),
-                          SizedBox(height: 8),
-                          Text("Healthy", style: TextStyle(fontSize: 12)),
-                        ],
-                      ),
-                    ),
-                  ),
-                ),
-                Expanded(
-                  child: Card(
-                    child: Container(
-                      padding: EdgeInsets.all(10),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text("Total Scans",
-                              style: TextStyle(
-                                  fontSize: 12, fontWeight: FontWeight.bold)),
-                          SizedBox(height: 8),
-                          Text("123", style: TextStyle(fontSize: 12)),
-                        ],
-                      ),
-                    ),
-                  ),
-                ),
-              ],
+                ]),
+              ]),
             ),
-            SizedBox(height: 20),*/
-            buildHeader(
-              title: "Recent Scans",
-              onViewAll: () => Navigator.pushNamed(context, AppRoutes.allScans),
+          ),
+          Container(
+            color: look.panel,
+            width: double.infinity,
+            padding: const EdgeInsets.only(bottom: 44),
+            child: StreamBuilder<List<Map<String, dynamic>>>(
+              stream: scans,
+              builder: (context, snapshot) {
+                if (snapshot.hasError) {
+                  return const _Note('Could not load your scans.');
+                }
+                if (!snapshot.hasData) return const SizedBox(height: 210);
+                final list = snapshot.data!.take(10).toList();
+                if (list.isEmpty) {
+                  return Column(children: [
+                    const _Note('No scans yet. Your results will show here.'),
+                    Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 22),
+                      child: BigButton('Scan your first leaf',
+                          icon: Icons.center_focus_strong_rounded,
+                          onTap: () => startScan(context)),
+                    ),
+                  ]);
+                }
+                return SingleChildScrollView(
+                  scrollDirection: Axis.horizontal,
+                  padding: const EdgeInsets.symmetric(horizontal: 22),
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      for (final (i, scan) in list.indexed) ...[
+                        if (i > 0) const SizedBox(width: 14),
+                        SizedBox(
+                          width: 158,
+                          child: ScanTile(ScanSummary(scan),
+                              onTap: () => onOpenScan(scan)),
+                        ),
+                      ],
+                    ],
+                  ),
+                );
+              },
             ),
-            // Shows only the 3 most recent scans
-            //SizedBox(height: 10),
-            RecentScansList(userId: widget.user["user_id"], limit: 3),
-          ],
-        ));
+          ),
+        ]),
+      )),
+    );
   }
 
-  Widget _buildAICard() {
-    return Container(
-      width: double.infinity,
-      decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(20),
-          boxShadow: [
-            BoxShadow(
-              color: Colors.black12,
-              blurRadius: 10,
-              offset: Offset(0, 5),
-            ),
-          ],
-          border: Border.all()),
-      child: Column(
-        children: [
-          // 1. TOP CONTAINER (Image as Background)
-          Container(
-            width: double.infinity,
-            height: 200,
-            padding: EdgeInsets.all(16),
-            decoration: BoxDecoration(
-              borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
-              image: DecorationImage(
-                image: CachedNetworkImageProvider(
-                  "https://firebasestorage.googleapis.com/v0/b/padizdoctor-fyp-6820b.firebasestorage.app/o/images%2Fintrogif.gif?alt=media&token=1da9d9a9-63ac-441a-929f-184678aa7f19",
-                ), // Firebase hosted image
+  Widget _hero(BuildContext context) {
+    final look = Look.of(context);
+    final top = MediaQuery.paddingOf(context).top;
+    final hello = greeting(DateTime.now());
+    final person = name?.trim() ?? '';
+    // Grows with the text, so that large font sizes still fit.
+    return ConstrainedBox(
+      constraints: BoxConstraints(minHeight: 356 + top),
+      child: IntrinsicHeight(
+        child: Stack(fit: StackFit.passthrough, children: [
+          // Positioned, so that the photo's own size doesn't count.
+          Positioned.fill(
+            child: Image.asset('assets/images/field.jpg',
                 fit: BoxFit.cover,
-                // Darken the image so white text stands out
-                colorFilter: ColorFilter.mode(
-                  Colors.black.withValues(alpha: 0.4),
-                  BlendMode.darken,
-                ),
+                alignment: const Alignment(0, -.3),
+                excludeFromSemantics: true),
+          ),
+          const Positioned.fill(
+              child: DecoratedBox(
+            decoration: BoxDecoration(
+              gradient: LinearGradient(
+                begin: Alignment.topCenter,
+                end: Alignment.bottomCenter,
+                stops: [0, .45, 1],
+                colors: [
+                  Color(0x80061C0E),
+                  Color(0x14061C0E),
+                  Color(0xB3061C0E)
+                ],
               ),
             ),
+          )),
+          Padding(
+            padding: EdgeInsets.fromLTRB(22, top + 14, 22, 54),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
-              mainAxisAlignment:
-                  MainAxisAlignment.end, // Pushes text to the bottom
               children: [
-                // AI Scanner Tag
-                Container(
-                  padding: EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                  decoration: BoxDecoration(
-                    color: Colors.white.withValues(alpha: 0.2),
-                    borderRadius: BorderRadius.circular(8),
-                    border: Border.all(color: Colors.white38),
-                  ),
-                  child: Text(
-                    "AI SCANNER",
-                    style: TextStyle(
-                        color: Colors.white,
-                        fontSize: 10,
-                        fontWeight: FontWeight.bold),
-                  ),
+                // The name must stay readable beside the chip at large sizes.
+                MediaQuery.withClampedTextScaling(
+                  maxScaleFactor: 1.15,
+                  child: Row(children: [
+                    Image.asset('assets/images/logo_small.png',
+                        width: 40, height: 40, excludeFromSemantics: true),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: FittedBox(
+                        fit: BoxFit.scaleDown,
+                        alignment: Alignment.centerLeft,
+                        child: Text('PadizDoctor',
+                            style: look.rowTitle
+                                .copyWith(fontSize: 18, color: Colors.white)),
+                      ),
+                    ),
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: 12, vertical: 7),
+                      decoration: BoxDecoration(
+                          color: Colors.black45,
+                          borderRadius: BorderRadius.circular(16)),
+                      child: const Row(children: [
+                        Icon(Icons.wifi_off_rounded,
+                            size: 16, color: Colors.white),
+                        SizedBox(width: 6),
+                        Text('Works offline',
+                            style: TextStyle(
+                                fontFamily: Look.font,
+                                fontSize: 13,
+                                fontWeight: FontWeight.w600,
+                                color: Colors.white)),
+                      ]),
+                    ),
+                  ]),
                 ),
-                SizedBox(height: 8),
-                Text(
-                  "Detect Crop Disease",
-                  style: TextStyle(
-                      color: Colors.white,
-                      fontSize: 22,
-                      fontWeight: FontWeight.bold),
-                ),
-                Text(
-                  "Tap to start scanning your crops for immediate AI analysis.",
-                  style: TextStyle(color: Colors.white70, fontSize: 12),
-                ),
+                const SizedBox(height: 40),
+                const Spacer(),
+                Text(person.isEmpty ? hello : '$hello, $person',
+                    style: look.small().copyWith(
+                        color: Colors.white, fontWeight: FontWeight.w500)),
+                Text('Check your padi leaf in one photo',
+                    style: look.title(31).copyWith(color: Colors.white)),
               ],
             ),
           ),
-
-          // 2. BOTTOM SECTION (Button)
-          Padding(
-            padding: EdgeInsets.all(16),
-            child: ElevatedButton.icon(
-              onPressed: () async {
-                final prefs = await SharedPreferences.getInstance();
-                final userId = widget.user["user_id"];
-                final hasSeenCameraInstructions =
-                    prefs.getBool('hasSeenCameraInstructions_$userId') ?? false;
-
-                if (hasSeenCameraInstructions) {
-                  Navigator.push(context,
-                      MaterialPageRoute(builder: (context) => GalleryPicker()));
-                } else {
-                  _showCameraInstructions(context);
-                }
-              },
-              icon: Icon(Icons.qr_code_scanner, color: Colors.white),
-              label:
-                  Text("Start New Scan", style: TextStyle(color: Colors.white)),
-              style: ElevatedButton.styleFrom(
-                backgroundColor: Color(0xFF1B9D4A), // Green theme
-                minimumSize: Size(double.infinity, 50),
-                shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(12)),
-              ),
-            ),
-          ),
-        ],
+          const PanelTop(),
+        ]),
       ),
     );
   }
+}
 
-  void _showCameraInstructions(BuildContext context) {
-    showModalBottomSheet(
-      context: context,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
-      ),
-      builder: (context) {
-        return Padding(
-          padding: const EdgeInsets.all(20.0),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Text(
-                "How to take a good scan",
-                style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
-              ),
-              SizedBox(height: 15),
-              ListTile(
-                leading: Icon(Icons.wb_sunny, color: Colors.orange),
-                title: Text("Ensure good lighting"),
-                subtitle: Text("Take the photo in daylight or well-lit area."),
-              ),
-              ListTile(
-                leading: Icon(Icons.center_focus_strong, color: Colors.blue),
-                title: Text("Keep the leaf in focus"),
-                subtitle: Text(
-                    "Make sure the affected area is clear and not blurry."),
-              ),
-              ListTile(
-                leading: Icon(Icons.filter_center_focus, color: Colors.green),
-                title: Text("Center the disease"),
-                subtitle: Text(
-                    "Position the diseased part of the leaf in the middle of the frame."),
-              ),
-              SizedBox(height: 20),
-              ElevatedButton(
-                onPressed: () async {
-                  final prefs = await SharedPreferences.getInstance();
-                  final userId = widget.user["user_id"];
-                  await prefs.setBool(
-                      'hasSeenCameraInstructions_$userId', true);
+class _Note extends StatelessWidget {
+  final String text;
+  const _Note(this.text);
 
-                  Navigator.pop(context); // Close the bottom sheet
-                  Navigator.push(context,
-                      MaterialPageRoute(builder: (context) => GalleryPicker()));
-                },
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: Color(0xFF1B9D4A),
-                  minimumSize: Size(double.infinity, 50),
-                  shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(12)),
-                ),
-                child: Text("I Understand, Proceed",
-                    style: TextStyle(color: Colors.white)),
-              ),
-            ],
-          ),
-        );
-      },
-    );
-  }
+  @override
+  Widget build(BuildContext context) => Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 12),
+        child: Text(text,
+            style: Look.of(context)
+                .bodyText
+                .copyWith(color: Look.of(context).muted)),
+      );
 }

@@ -1,3 +1,4 @@
+import 'package:padizdoctor/core/services/session.dart';
 import 'dart:async';
 
 import 'package:cloud_firestore/cloud_firestore.dart';
@@ -80,7 +81,8 @@ class AuthService {
     final user = _auth.currentUser;
     if (user == null) return false;
     final providerIds = user.providerData.map((p) => p.providerId).toSet();
-    return providerIds.contains('google.com') && !providerIds.contains('password');
+    return providerIds.contains('google.com') &&
+        !providerIds.contains('password');
   }
 
   /// Link an email/password credential to the current Google-only user
@@ -125,6 +127,7 @@ class AuthService {
   }
 
   Future<void> signOut() async {
+    await setGuest(false);
     final user = _auth.currentUser;
     if (user != null) {
       final prefs = await SharedPreferences.getInstance();

@@ -1,285 +1,140 @@
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
-import 'package:padizdoctor/features/auth/services/auth_service.dart';
-import 'package:padizdoctor/features/auth/screens/forgot_password_dialog.dart';
-import 'package:padizdoctor/core/utils/colors_utils.dart';
-import 'package:padizdoctor/core/widgets/reusable_text_field.dart';
-import 'package:padizdoctor/features/settings/services/settings_controller.dart';
-import 'package:padizdoctor/model/model.dart';
 
-import '../../../core/widgets/reusable_widget.dart';
+import '../../../core/theme/look.dart';
+import '../../../core/widgets/form_page.dart';
+import '../../../core/widgets/look_widgets.dart';
+import '../../../model/model.dart';
+import '../services/auth_service.dart';
+import 'forgot_password_screen.dart';
+import 'keep_scans_screen.dart';
+
+const noInternet =
+    'No internet. Signing in needs it once. You can use the app as a guest.';
 
 class SignInScreen extends StatefulWidget {
-  const SignInScreen(BuildContext context,
-      {super.key, required this.controller});
+  const SignInScreen({super.key});
 
-  final SettingsController controller;
   @override
-  _SignInScreenState createState() => _SignInScreenState();
+  State<SignInScreen> createState() => _SignInScreenState();
 }
 
 class _SignInScreenState extends State<SignInScreen> {
-  TextEditingController _passwordTextController = TextEditingController();
-  TextEditingController _emailTextController = TextEditingController();
-  bool passwordVisible = false;
-  bool _isLoading = false;
-  String _loadingMessage = '';
+  final _form = GlobalKey<FormState>();
+  final _email = TextEditingController();
+  final _password = TextEditingController();
+  bool _busy = false;
+  String? _error;
 
-  void _setLoading(bool loading, [String message = '']) {
+  @override
+  void dispose() {
+    _email.dispose();
+    _password.dispose();
+    super.dispose();
+  }
+
+  Future<void> _run(Future<bool> Function() signIn, String failed) async {
+    setState(() {
+      _busy = true;
+      _error = null;
+    });
+    String? error;
+    try {
+      if (await signIn()) {
+        if (mounted) await finishSignIn(context);
+        return;
+      }
+      error = failed;
+    } on FirebaseAuthException catch (e) {
+      error = switch (e.code) {
+        'invalid-credential' ||
+        'wrong-password' ||
+        'user-not-found' =>
+          'Email or password is wrong.',
+        'network-request-failed' => noInternet,
+        'too-many-requests' => 'Too many tries. Wait a little and try again.',
+        _ => failed,
+      };
+    } catch (_) {
+      error = failed;
+    }
     if (mounted) {
       setState(() {
-        _isLoading = loading;
-        _loadingMessage = message;
+        _busy = false;
+        _error = error;
       });
     }
   }
 
-  Future<void> _handleEmailSignIn() async {
-    _setLoading(true, 'Signing in...');
-    try {
+  void _emailSignIn() {
+    if (_busy || !_form.currentState!.validate()) return;
+    _run(() async {
       final value = await FirebaseAuth.instance.signInWithEmailAndPassword(
-        email: _emailTextController.text,
-        password: _passwordTextController.text,
-      );
-      if (!mounted) return;
-      if (value.user != null) {
-        Navigator.pushReplacementNamed(context, AppRoutes.home);
-      } else {
-        _setLoading(false);
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Login failed. Please try again.')),
-        );
-      }
-    } on FirebaseAuthException catch (error) {
-      if (!mounted) return;
-      _setLoading(false);
-      String message = 'Login failed. Please try again.';
-      if (error.code == 'invalid-credential') {
-        message =
-            'Invalid credentials. Please check your email and password.';
-      }
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(message)),
-      );
-      debugPrint("FirebaseAuthException: ${error.toString()}");
-    } catch (error) {
-      if (!mounted) return;
-      _setLoading(false);
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('An unexpected error occurred.')),
-      );
-      debugPrint("Error: ${error.toString()}");
-    }
+          email: _email.text.trim(), password: _password.text);
+      return value.user != null;
+    }, 'Sign in did not work. Try again.');
   }
 
-  Future<void> _handleGoogleSignIn() async {
-    _setLoading(true, 'Connecting to Google...');
-    try {
-      final value = await AuthService.instance.signInWithGoogle();
-      if (!mounted) return;
-      if (value?.user != null) {
-        Navigator.pushReplacementNamed(context, "/home");
-      } else {
-        _setLoading(false);
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Login failed. Please try again.')),
-        );
-      }
-    } catch (error) {
-      if (!mounted) return;
-      _setLoading(false);
-      debugPrint("Google Sign-In Error: ${error.toString()}");
-    }
-  }
+  void _googleSignIn() => _run(
+      () async => (await AuthService.instance.signInWithGoogle())?.user != null,
+      'Google sign-in did not work. Try again.');
 
   @override
   Widget build(BuildContext context) {
-    final screenHeight = MediaQuery.of(context).size.height;
-
-    return Scaffold(
-      body: Stack(
+    final look = Look.of(context);
+    return Form(
+      key: _form,
+      child: FormPage(
+        title: 'Sign in',
         children: [
-          // Main content
-          Container(
-            width: double.infinity,
-            height: double.infinity,
-            decoration: BoxDecoration(
-              gradient: LinearGradient(
-                colors: [
-                  hexStringToColor("A8E063"), // light green
-                  hexStringToColor("56AB2F"), // medium green
-                  hexStringToColor("3E8E41"), // dark green
-                ],
-                begin: Alignment.topCenter,
-                end: Alignment.bottomCenter,
-              ),
-            ),
-            child: SingleChildScrollView(
-              child: Padding(
-                padding: EdgeInsets.fromLTRB(20, screenHeight * 0.2, 20, 0),
-                child: Column(
-                  children: <Widget>[
-                    // Logo
-                    logoWidget("assets/images/logo2.png"),
-                    const SizedBox(height: 30),
-
-                    // Username TextField
-                    reusableTextField(
-                        "Enter Email", Icons.person_outline, false,
-                        _emailTextController,
-                        borderRadius: 16,
-                        passwordVisible: false,
-                        onTogglePassword: () {}),
-                    const SizedBox(height: 20),
-
-                    // Password TextField
-                    reusableTextField(
-                      "Enter Password",
-                      Icons.lock_outline,
-                      true,
-                      _passwordTextController,
-                      borderRadius: 16,
-                      passwordVisible: passwordVisible,
-                      onTogglePassword: () {
-                        setState(() {
-                          passwordVisible = !passwordVisible;
-                        });
-                      },
-                    ),
-                    const SizedBox(height: 20),
-
-                    // Sign In Button
-                    signInSignUpButton(
-                      context,
-                      true,
-                      _isLoading ? () {} : _handleEmailSignIn,
-                      buttonColor: Colors.white,
-                      textColor: hexStringToColor("3E8E41"),
-                      borderRadius: 12,
-                    ),
-
-                    // Forgot Password
-                    Align(
-                      alignment: Alignment.center,
-                      child: GestureDetector(
-                        onTap: () => _showForgotPasswordDialog(),
-                        child: const Text(
-                          "Forgot Password?",
-                          style: TextStyle(
-                            color: Colors.white,
-                            fontWeight: FontWeight.bold,
-                          ),
-                        ),
-                      ),
-                    ),
-
-                    const SizedBox(height: 20),
-
-                    // Sign Up option
-                    signUpOption(),
-                    const SizedBox(height: 20),
-
-                    // Google Sign In with bottom spacing
-                    Padding(
-                      padding: const EdgeInsets.only(bottom: 40.0),
-                      child: ElevatedButton(
-                        onPressed: _isLoading ? null : _handleGoogleSignIn,
-                        style: ElevatedButton.styleFrom(
-                          backgroundColor: Colors.white,
-                          foregroundColor: hexStringToColor("3E8E41"),
-                          minimumSize: const Size(double.infinity, 50),
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(16),
-                          ),
-                        ),
-                        child: const Text(
-                          'Sign in with Google',
-                          style: TextStyle(fontSize: 16),
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ),
+          LookField(
+              label: 'Email',
+              hint: 'name@example.com',
+              controller: _email,
+              enabled: !_busy,
+              keyboard: TextInputType.emailAddress,
+              validator: checkEmail),
+          LookField(
+              label: 'Password',
+              hint: 'Your password',
+              controller: _password,
+              enabled: !_busy,
+              password: true,
+              error: _error,
+              onSubmitted: _emailSignIn,
+              validator: (v) =>
+                  (v ?? '').isEmpty ? 'Enter your password.' : null),
+          Align(
+            alignment: Alignment.centerRight,
+            child: TextLink('Forgot password?',
+                onTap: _busy
+                    ? null
+                    : () => Navigator.push(
+                        context,
+                        MaterialPageRoute<void>(
+                            builder: (_) => ForgotPasswordScreen(
+                                email: _email.text.trim())))),
           ),
-
-          // Loading overlay
-          if (_isLoading)
-            Container(
-              color: Colors.black.withValues(alpha: 0.5),
-              child: Center(
-                child: Container(
-                  padding: const EdgeInsets.symmetric(
-                      horizontal: 32, vertical: 24),
-                  decoration: BoxDecoration(
-                    color: Colors.white,
-                    borderRadius: BorderRadius.circular(20),
-                    boxShadow: [
-                      BoxShadow(
-                        color: Colors.black.withValues(alpha: 0.15),
-                        blurRadius: 20,
-                        offset: const Offset(0, 8),
-                      ),
-                    ],
-                  ),
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      SizedBox(
-                        width: 48,
-                        height: 48,
-                        child: CircularProgressIndicator(
-                          strokeWidth: 3,
-                          valueColor: AlwaysStoppedAnimation<Color>(
-                            Colors.green.shade700,
-                          ),
-                        ),
-                      ),
-                      const SizedBox(height: 20),
-                      Text(
-                        _loadingMessage,
-                        style: TextStyle(
-                          fontSize: 16,
-                          fontWeight: FontWeight.w600,
-                          color: Colors.grey.shade800,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-            ),
+          const SizedBox(height: 8),
+          BigButton(_busy ? 'Signing in…' : 'Sign in',
+              onTap: _busy ? null : _emailSignIn),
+          const SizedBox(height: 8),
+          BigButton('Continue with Google',
+              kind: ButtonKind.soft, onTap: _busy ? null : _googleSignIn),
+          const SizedBox(height: 14),
+          Wrap(
+            alignment: WrapAlignment.center,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            children: [
+              Text('No account yet?', style: look.small()),
+              TextLink('Create account',
+                  onTap: _busy
+                      ? null
+                      : () => Navigator.pushReplacementNamed(
+                          context, AppRoutes.signup)),
+            ],
+          ),
         ],
-      ),
-    );
-  }
-
-  Row signUpOption() {
-    return Row(
-      mainAxisAlignment: MainAxisAlignment.center,
-      children: [
-        const Text("Don't have account?",
-            style: TextStyle(color: Colors.white70)),
-        GestureDetector(
-          onTap: () {
-            Navigator.pushNamed(context, AppRoutes.signup);
-          },
-          child: const Text(
-            " Sign Up",
-            style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold),
-          ),
-        )
-      ],
-    );
-  }
-
-  void _showForgotPasswordDialog() {
-    showDialog(
-      context: context,
-      barrierDismissible: true,
-      builder: (ctx) => ForgotPasswordDialog(
-        initialEmail: _emailTextController.text.trim(),
       ),
     );
   }

@@ -1,29 +1,46 @@
+import 'dart:io';
 import 'dart:typed_data';
 import 'dart:ui' as ui;
 
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart' show rootBundle;
 import 'package:http/http.dart' as http;
 import 'package:intl/intl.dart';
 import 'package:pdf/pdf.dart';
 import 'package:pdf/widgets.dart' as pw;
-import 'package:printing/printing.dart';
 
 import '../../../core/utils/format_Name.dart';
+import '../../../core/utils/scan_image.dart';
 import '../../../model/MyActivityData.dart';
+import '../widgets/activity_charts.dart';
+import 'my_history_service.dart';
 
 class ReportService {
-  /// Generate and download the PDF report.
-  /// [onProgress] is called with a human-readable status message at each step.
-  static Future<void> generateAndDownloadReport(
+  static Future<Uint8List?> _loadImage(String location) async {
+    if (!isCloudImage(location)) return File(location).readAsBytes();
+    final response = await http.get(Uri.parse(location));
+    return response.statusCode == 200 ? response.bodyBytes : null;
+  }
+
+  /// The most scans that get a page of their own.
+  static const limit = 20;
+
+  /// Builds the PDF report, or returns null when cancelled.
+  /// [onProgress] is called with a status message at each step.
+  static Future<Uint8List?> buildReport(
     ActivityData data, {
+    required DateTime month,
+    String? name,
     void Function(String message)? onProgress,
     bool Function()? isCancelled,
   }) async {
-    if (isCancelled?.call() ?? false) return;
+    if (isCancelled?.call() ?? false) return null;
     onProgress?.call('Loading fonts...');
-    final fontBase = await PdfGoogleFonts.poppinsRegular();
-    final fontBold = await PdfGoogleFonts.poppinsBold();
+    final fontBase =
+        pw.Font.ttf(await rootBundle.load('assets/fonts/Poppins-Regular.ttf'));
+    final fontBold =
+        pw.Font.ttf(await rootBundle.load('assets/fonts/Poppins-Bold.ttf'));
 
     final pdf = pw.Document(
       theme: pw.ThemeData.withFont(
@@ -54,6 +71,12 @@ class ReportService {
                     pw.Text('PadizDoctor Activity Report',
                         style: pw.TextStyle(
                             fontSize: 24, fontWeight: pw.FontWeight.bold)),
+                    pw.Text(
+                        [
+                          DateFormat.yMMMM().format(month),
+                          if (name?.trim().isNotEmpty ?? false) name!.trim(),
+                        ].join(', '),
+                        style: const pw.TextStyle(fontSize: 12)),
                     pw.Text('Generated on: $formattedDate',
                         style: const pw.TextStyle(fontSize: 12)),
                   ],
@@ -73,10 +96,9 @@ class ReportService {
             pw.Row(
               mainAxisAlignment: pw.MainAxisAlignment.spaceBetween,
               children: [
-                _buildStatBox('Total Scans', data.totalScans.toString()),
-                _buildStatBox('Healthy', data.healthyCount.toString()),
-                _buildStatBox('Alerts', data.alertsCount.toString()),
-                _buildStatBox('Avg Processing', data.avgTimeStr),
+                _buildStatBox('Scans', data.total.toString()),
+                _buildStatBox('With disease', data.diseased.toString()),
+                _buildStatBox('Clear', data.clear.toString()),
               ],
             ),
             pw.SizedBox(height: 30),
@@ -88,10 +110,10 @@ class ReportService {
             pw.SizedBox(height: 10),
             pw.TableHelper.fromTextArray(
               headers: ['Disease Name', 'Count', 'Percentage'],
-              data: data.diseaseDistribution.entries.map((entry) {
-                final percentage = (entry.value / data.totalScans) * 100;
+              data: data.found.entries.map((entry) {
+                final percentage = (entry.value / data.total) * 100;
                 return [
-                  entry.key,
+                  chartName(entry.key),
                   entry.value.toString(),
                   '${percentage.toStringAsFixed(1)}%',
                 ];
@@ -104,24 +126,21 @@ class ReportService {
             pw.SizedBox(height: 30),
 
             // Recent Scans
-            pw.Text('Recent Scans (Last 20)',
+            pw.Text('Scans',
                 style:
                     pw.TextStyle(fontSize: 18, fontWeight: pw.FontWeight.bold)),
             pw.SizedBox(height: 10),
             pw.TableHelper.fromTextArray(
-              headers: ['Date/Time', 'Disease', 'Severity', 'Location'],
-              data: data.scans.take(20).map((scan) {
-                final timestamp = scan['record']['timestamp'];
-                final dateStr = timestamp != null
-                    ? DateFormat('MM/dd HH:mm').format(timestamp.toDate())
-                    : 'N/A';
-                final diseaseName = scan['disease']?['disease_name'] ??
-                    scan['result']?['disease_id'] ??
-                    "Healthy";
-                final severity = scan['result']['severity'] ?? 'N/A';
-                final location = scan['record']['location_name'] ?? 'N/A';
-
-                return [dateStr, formatName(diseaseName), severity, location];
+              headers: ['Date/Time', 'Disease', 'Match', 'Location'],
+              data: data.scans.take(limit).map((scan) {
+                return [
+                  scan.time == null
+                      ? 'N/A'
+                      : DateFormat('MM/dd HH:mm').format(scan.time!),
+                  scan.name,
+                  scan.clear ? '' : scan.badge,
+                  scan.scan['record']['location_name'] ?? 'N/A',
+                ];
               }).toList(),
               headerStyle: pw.TextStyle(fontWeight: pw.FontWeight.bold),
               headerDecoration:
@@ -134,10 +153,9 @@ class ReportService {
     );
 
     // ── Detail Pages: one per scan record ─────────────────────────────────
-    final db = FirebaseFirestore.instance;
-    final scansToDetail = data.scans.take(20).toList();
+    final scansToDetail = data.scans.take(limit).map((s) => s.scan).toList();
     for (int i = 0; i < scansToDetail.length; i++) {
-      if (isCancelled?.call() ?? false) return;
+      if (isCancelled?.call() ?? false) return null;
       onProgress
           ?.call('Processing record ${i + 1} of ${scansToDetail.length}...');
 
@@ -146,52 +164,28 @@ class ReportService {
       final image = scan['image'] as Map<String, dynamic>? ?? {};
       final recordId = scan['record_id']?.toString() ?? '';
 
-      // ── Fetch ALL results for this record ──
+      // ── Load results, diseases and treatment suggestions ──
       List<Map<String, dynamic>> allResults = [];
       List<dynamic> allBoxes = [];
-      try {
-        final resultSnap = await db
-            .collection('DiagnosisResult')
-            .where('record_id', isEqualTo: recordId)
-            .get();
-        if (isCancelled?.call() ?? false) return;
-        allResults = resultSnap.docs.map((d) => d.data()).toList();
-        for (final r in allResults) {
-          final boxes = r['bounding_boxes'] as List<dynamic>? ?? [];
-          allBoxes.addAll(boxes);
-        }
-      } catch (_) {}
-
-      if (isCancelled?.call() ?? false) return;
-
-      // ── Fetch diseases for each result ──
-      final diseaseIds = allResults
-          .map((r) => r['disease_id']?.toString())
-          .where((id) => id != null)
-          .toSet();
-      Map<String, Map<String, dynamic>> diseasesMap = {};
-      try {
-        final diseaseSnaps = await Future.wait(
-          diseaseIds.map((id) => db.collection('Disease').doc(id!).get()),
-        );
-        if (isCancelled?.call() ?? false) return;
-        for (final doc in diseaseSnaps) {
-          if (doc.exists) diseasesMap[doc.id] = doc.data() ?? {};
-        }
-      } catch (_) {}
-
-      if (isCancelled?.call() ?? false) return;
-
-      // ── Fetch treatment suggestions ──
+      Map<String, dynamic> diseasesMap = {};
       List<Map<String, dynamic>> suggestions = [];
       try {
-        final sugSnap = await db
-            .collection('TreatmentSuggestion')
-            .where('record_id', isEqualTo: recordId)
-            .get();
-        if (isCancelled?.call() ?? false) return;
-        suggestions = sugSnap.docs.map((d) => d.data()).toList();
-      } catch (_) {}
+        final details = await fetchFullAnalysisData(
+          recordId,
+          record['image_id']?.toString() ?? '',
+          cachedImageData: image,
+          cachedRecordData: record,
+        );
+        allResults = List<Map<String, dynamic>>.from(details['results']);
+        diseasesMap = Map<String, dynamic>.from(details['diseases']);
+        suggestions = List<Map<String, dynamic>>.from(details['suggestions']);
+        for (final r in allResults) {
+          allBoxes.addAll(r['bounding_boxes'] as List<dynamic>? ?? []);
+        }
+      } catch (e) {
+        debugPrint('Report details error: $e');
+      }
+      if (isCancelled?.call() ?? false) return null;
 
       // ── Format metadata ──
       String dateStr = 'N/A';
@@ -214,16 +208,15 @@ class ReportService {
       pw.Widget imageWidget;
       if (imageUrl != null && imageUrl.isNotEmpty) {
         try {
-          final response = await http.get(Uri.parse(imageUrl));
-          if (isCancelled?.call() ?? false) return;
-          if (response.statusCode == 200) {
+          final imageBytes = await _loadImage(imageUrl);
+          if (isCancelled?.call() ?? false) return null;
+          if (imageBytes != null) {
             final annotatedBytes =
-                await _drawBoundingBoxes(response.bodyBytes, allBoxes);
-            if (isCancelled?.call() ?? false) return;
+                await _drawBoundingBoxes(imageBytes, allBoxes);
+            if (isCancelled?.call() ?? false) return null;
             final pdfImage = pw.MemoryImage(annotatedBytes);
             imageWidget = pw.Center(
-              child: pw.Image(pdfImage,
-                  fit: pw.BoxFit.contain, width: 350),
+              child: pw.Image(pdfImage, fit: pw.BoxFit.contain, width: 350),
             );
           } else {
             imageWidget = _buildImagePlaceholder('Image unavailable');
@@ -244,8 +237,7 @@ class ReportService {
         final disease = diseasesMap[diseaseId];
         final name =
             formatName(disease?['disease_name']?.toString() ?? diseaseId);
-        final conf =
-            ((r['confidence_score'] as num?)?.toDouble() ?? 0.0) * 100;
+        final conf = ((r['confidence_score'] as num?)?.toDouble() ?? 0.0) * 100;
         final sev = r['severity']?.toString() ?? 'N/A';
 
         diseaseWidgets.add(
@@ -254,8 +246,7 @@ class ReportService {
             padding: const pw.EdgeInsets.all(10),
             decoration: pw.BoxDecoration(
               border: pw.Border.all(color: PdfColors.grey300),
-              borderRadius:
-                  const pw.BorderRadius.all(pw.Radius.circular(6)),
+              borderRadius: const pw.BorderRadius.all(pw.Radius.circular(6)),
             ),
             child: pw.Column(
               crossAxisAlignment: pw.CrossAxisAlignment.start,
@@ -265,7 +256,7 @@ class ReportService {
                         fontSize: 13, fontWeight: pw.FontWeight.bold)),
                 pw.SizedBox(height: 2),
                 pw.Text(
-                    'Severity: $sev  |  Confidence: ${conf.toStringAsFixed(1)}%',
+                    '${sev == 'Detected' ? sev : 'Severity: $sev'}  |  Confidence: ${conf.toStringAsFixed(1)}%',
                     style: const pw.TextStyle(fontSize: 10)),
               ],
             ),
@@ -278,8 +269,7 @@ class ReportService {
       if (suggestions.isNotEmpty) {
         treatmentWidgets.add(pw.SizedBox(height: 12));
         treatmentWidgets.add(pw.Text('Treatment Suggestions',
-            style: pw.TextStyle(
-                fontSize: 14, fontWeight: pw.FontWeight.bold)));
+            style: pw.TextStyle(fontSize: 14, fontWeight: pw.FontWeight.bold)));
         treatmentWidgets.add(pw.SizedBox(height: 6));
         for (final sug in suggestions) {
           final text = sug['text']?.toString() ?? '';
@@ -298,8 +288,7 @@ class ReportService {
                 child: pw.Column(
                   crossAxisAlignment: pw.CrossAxisAlignment.start,
                   children: [
-                    pw.Text(text,
-                        style: const pw.TextStyle(fontSize: 10)),
+                    pw.Text(text, style: const pw.TextStyle(fontSize: 10)),
                     if (source.isNotEmpty)
                       pw.Text('Source: $source',
                           style: const pw.TextStyle(
@@ -346,14 +335,10 @@ class ReportService {
       );
     }
 
-    if (isCancelled?.call() ?? false) return;
+    if (isCancelled?.call() ?? false) return null;
     onProgress?.call('Finalizing PDF...');
 
-    // Show preview and print/save options
-    await Printing.layoutPdf(
-      onLayout: (PdfPageFormat format) async => pdf.save(),
-      name: 'PadizDoctor_Report_${DateFormat('yyyyMMdd').format(now)}.pdf',
-    );
+    return pdf.save();
   }
 
   /// Draw bounding boxes on an image using dart:ui and return PNG bytes.
@@ -460,8 +445,8 @@ class ReportService {
                 pw.Text(
                   'Disclaimer: Detection results are generated by AI and may not be 100% accurate. '
                   'Always consult a qualified agricultural expert before taking action.',
-                  style: const pw.TextStyle(
-                      fontSize: 7, color: PdfColors.grey600),
+                  style:
+                      const pw.TextStyle(fontSize: 7, color: PdfColors.grey600),
                 ),
               ],
             ),

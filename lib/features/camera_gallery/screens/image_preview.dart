@@ -3,526 +3,283 @@ import 'dart:io';
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:geolocator/geolocator.dart';
-import 'package:padizdoctor/core/services/location_service.dart';
-import 'package:padizdoctor/features/camera_gallery/screens/analysis_confirmation.dart';
-import 'package:padizdoctor/features/camera_gallery/services/image_edit_service.dart';
-import 'package:padizdoctor/features/camera_gallery/screens/upload_loading.dart';
-import 'package:padizdoctor/features/camera_gallery/widget/ToolItem.dart';
 
-import '../../../model/llm_result.dart';
+import '../../../core/services/disease_detector.dart';
+import '../../../core/services/location_service.dart';
+import '../../../core/services/session.dart';
+import '../../../core/theme/look.dart';
+import '../../../core/widgets/look_widgets.dart';
+import '../../../core/widgets/photo_area.dart';
 import '../../../model/model.dart';
 import '../services/gallery_service.dart';
+import 'edit_photo.dart';
+import 'photo_page.dart';
 
+enum _Step { ready, checking, dark, blurry, failed }
+
+/// Shows the photo, checks it on this phone, and opens the result.
 class ReviewCapturePage extends StatefulWidget {
-  final PlatformFile originalImage;
-  PlatformFile editedImage;
-  bool _isAnalyzing = false;
-  final double? blurScore = 0;
+  final PlatformFile photo;
 
-  ReviewCapturePage({
+  // Replaced in tests.
+  final Future<DetectionOutcome> Function(PlatformFile photo) detect;
+  final Future<String> Function(PlatformFile photo, DetectionOutcome outcome,
+      Future<Position?> position) save;
+  final Future<Position?> Function() locate;
+
+  const ReviewCapturePage({
     super.key,
-    required this.originalImage,
-    required this.editedImage,
+    required this.photo,
+    this.detect = detectDisease,
+    this.save = saveScan,
+    this.locate = LocationService.getCurrentPosition,
   });
 
   @override
   State<ReviewCapturePage> createState() => _ReviewCapturePageState();
 }
 
-class _ReviewCapturePageState extends State<ReviewCapturePage>
-    with SingleTickerProviderStateMixin {
-  late AnimationController _pulseController;
-  late Animation<double> _pulseAnimation;
-  bool _isLoading = true; // Toggle this when API starts/ends
+class _ReviewCapturePageState extends State<ReviewCapturePage> {
+  late PlatformFile _photo = widget.photo;
+  var _step = _Step.ready;
+  var _run = 0; // Changes on cancel, so a late answer is ignored.
+  DetectionOutcome? _outcome;
+  Future<Position?> _position = Future.value();
 
-  Color acceptedColor = Colors.green;
+  Future<void> _check() async {
+    final run = ++_run;
+    setState(() => _step = _Step.checking);
+    try {
+      _position = widget.locate();
+      final outcome = await widget.detect(_photo);
+      if (!mounted || run != _run) return;
+      _outcome = outcome;
+      if (outcome.isTooDark) {
+        setState(() => _step = _Step.dark);
+      } else if (outcome.isTooBlurry) {
+        setState(() => _step = _Step.blurry);
+      } else {
+        await _save(run);
+      }
+    } catch (e) {
+      _fail(run, e);
+    }
+  }
+
+  Future<void> _keepBlurry() async {
+    final run = ++_run;
+    setState(() => _step = _Step.checking);
+    try {
+      await _save(run);
+    } catch (e) {
+      _fail(run, e);
+    }
+  }
+
+  Future<void> _save(int run) async {
+    // Wait here and not inside save, so that Cancel still works.
+    final position = await _position;
+    if (!mounted || run != _run) return;
+    final id = await widget.save(_photo, _outcome!, Future.value(position));
+    if (!mounted) return;
+    Navigator.of(context).pushNamedAndRemoveUntil(
+      AppRoutes.analysisResult,
+      (route) => route.isFirst,
+      arguments:
+          AnalysisResultsArgs(recordId: id, imageId: id, userId: _userId),
+    );
+  }
+
+  String get _userId => widget.save == saveScan ? currentUserId : guestUserId;
+
+  void _fail(int run, Object error) {
+    debugPrint('Scan failed: $error');
+    if (!mounted || run != _run) return;
+    setState(() {
+      _step = _Step.failed;
+    });
+  }
+
+  void _cancel() => setState(() {
+        _run++;
+        _step = _Step.ready;
+      });
+
+  Future<void> _edit() async {
+    final edited = await Navigator.push<PlatformFile>(context,
+        MaterialPageRoute(builder: (_) => EditPhotoScreen(photo: _photo)));
+    if (edited != null && mounted) setState(() => _photo = edited);
+  }
+
+  void _back() => Navigator.pop(context);
 
   @override
-  void initState() {
-    super.initState();
-    _pulseController = AnimationController(
-      vsync: this,
-      duration: const Duration(milliseconds: 1000),
-    )..repeat(reverse: true); // This makes it go back and forth
-
-    _pulseAnimation = Tween<double>(begin: 1.0, end: 5.0).animate(
-      CurvedAnimation(parent: _pulseController, curve: Curves.easeInOut),
+  Widget build(BuildContext context) {
+    final look = Look.of(context);
+    final checking = _step == _Step.checking;
+    return PopScope(
+      canPop: !checking,
+      onPopInvokedWithResult: (popped, _) {
+        if (!popped) _cancel();
+      },
+      child: PhotoPage(
+        photo: (height) => PhotoArea(
+          image: FileImage(File(_photo.path!)),
+          height: height,
+          semanticLabel: 'Your photo',
+          children: [
+            if (checking) const Positioned.fill(child: _Sweep()),
+            PhotoTopBar(
+                leading: PhotoButton(Icons.arrow_back_rounded, 'Back',
+                    checking ? _cancel : _back)),
+          ],
+        ),
+        panel: switch (_step) {
+          _Step.ready => [
+              _heading(look, 'Photo ready',
+                  'Check that the marks are clear, then find the disease.'),
+              Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Expanded(child: ToolButton(Icons.edit_rounded, 'Edit', _edit)),
+                Expanded(
+                    child: ToolButton(
+                        Icons.refresh_rounded,
+                        'Reset',
+                        _photo.path == widget.photo.path
+                            ? null
+                            : () => setState(() => _photo = widget.photo))),
+                Expanded(
+                    child: ToolButton(Icons.image_rounded, 'Change', _back)),
+              ]),
+              const SizedBox(height: 18),
+              BigButton('Find disease',
+                  icon: Icons.biotech_rounded, onTap: _check),
+            ],
+          _Step.checking => [
+              Semantics(
+                liveRegion: true,
+                child: _heading(look, 'Looking for disease',
+                    'This happens on your phone, without internet.'),
+              ),
+              BigButton('Cancel', kind: ButtonKind.soft, onTap: _cancel),
+            ],
+          // No "Scan anyway": it could only report no disease.
+          _Step.dark => [
+              _warning(look, Icons.dark_mode_rounded, 'This photo is too dark',
+                  'The leaf cannot be seen well enough to check it.'),
+              Text('Take it in daylight or turn on the flash.',
+                  style: look.bodyText),
+              const SizedBox(height: 22),
+              BigButton('Take another photo',
+                  icon: Icons.refresh_rounded, onTap: _back),
+            ],
+          _Step.blurry => [
+              _warning(look, Icons.blur_on_rounded, 'This photo is blurry',
+                  'The app may miss disease marks.'),
+              Text('Hold the phone steady and move closer to the leaf.',
+                  style: look.bodyText),
+              const SizedBox(height: 22),
+              BigButton('Take another photo',
+                  icon: Icons.refresh_rounded, onTap: _back),
+              const SizedBox(height: 10),
+              BigButton('Scan anyway',
+                  kind: ButtonKind.soft, onTap: _keepBlurry),
+            ],
+          _Step.failed => [
+              _warning(
+                  look,
+                  Icons.warning_rounded,
+                  'The scan did not finish',
+                  'Your photo is still here. Try again, or restart the app if '
+                      'it keeps happening.'),
+              BigButton('Try again',
+                  icon: Icons.refresh_rounded, onTap: _check),
+              const SizedBox(height: 10),
+              BigButton('Use another photo',
+                  kind: ButtonKind.soft, onTap: _back),
+            ],
+        },
+      ),
     );
+  }
+
+  Widget _heading(Look look, String title, String text) => Padding(
+        padding: const EdgeInsets.only(bottom: 18),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Text(title, style: look.title(27)),
+          const SizedBox(height: 5),
+          Text(text, style: look.bodyText.copyWith(color: look.muted)),
+        ]),
+      );
+
+  Widget _warning(Look look, IconData icon, String title, String text) =>
+      Padding(
+        padding: const EdgeInsets.only(bottom: 18),
+        child: Row(children: [
+          IconDisc(icon,
+              size: 52, color: look.warnIcon, background: look.warnBackground),
+          const SizedBox(width: 14),
+          Expanded(
+            child:
+                Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text(title, style: look.title(25)),
+              const SizedBox(height: 3),
+              Text(text, style: look.bodyText.copyWith(color: look.muted)),
+            ]),
+          ),
+        ]),
+      );
+}
+
+/// A band of light moving over the photo while it is checked.
+class _Sweep extends StatefulWidget {
+  const _Sweep();
+  @override
+  State<_Sweep> createState() => _SweepState();
+}
+
+class _SweepState extends State<_Sweep> with SingleTickerProviderStateMixin {
+  late final _controller = AnimationController(
+      vsync: this, duration: const Duration(milliseconds: 2200));
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (MediaQuery.disableAnimationsOf(context)) {
+      _controller.value = .5;
+    } else if (!_controller.isAnimating) {
+      _controller.repeat(reverse: true);
+    }
   }
 
   @override
   void dispose() {
-    _pulseController.dispose();
+    _controller.dispose();
     super.dispose();
   }
 
   @override
-  Widget build(BuildContext context) {
-    return Scaffold(
-      //backgroundColor: const Color(0xFF0C1F14),
-      appBar: _buildHeader(context),
-      body: SafeArea(
-        child: Column(
-          children: [
-            SizedBox(height: 500, child: _buildImagePreview()),
-            widget._isAnalyzing ? SizedBox() : _buildTools(),
-            widget._isAnalyzing ? Container() : _buildRunButton(),
-          ],
-        ),
-      ),
-    );
-  }
-
-// Crop button
-  Future<void> onCrop(BuildContext context) async {
-    final result = await ImageEditService.cropImage(
-      platformFile: widget.editedImage!,
-      context: context,
-    );
-
-    if (result != null) {
-      setState(() => widget.editedImage = result);
-    }
-  }
-
-  void resetImageEdit() {
-    setState(() {
-      widget.editedImage = widget.originalImage;
-    });
-  }
-
-  // ---------------- HELPERS ----------------
-
-  /// Parses bbox from either List [x1,y1,x2,y2] or Map {"x1","y1","x2","y2"}.
-  static double _bbox(dynamic bbox, int listIdx, String mapKey) {
-    if (bbox is List) return (bbox[listIdx] as num).toDouble();
-    if (bbox is Map) return (bbox[mapKey] as num).toDouble();
-    throw Exception('Unexpected bbox format: ${bbox.runtimeType}');
-  }
-
-  /// Parses the treatment field which may be a plain String or a Map
-  /// (e.g. {"organic": "...", "chemical": "..."}).
-  /// Prefers `treatment_text` (pre-flattened string) when available.
-  static String _parseTreatment(Map<String, dynamic> detail) {
-    // 1. Prefer treatment_text if present (always a string).
-    if (detail['treatment_text'] is String) {
-      return detail['treatment_text'] as String;
-    }
-
-    final raw = detail['treatment'];
-
-    // 2. Already a string – use directly.
-    if (raw is String) return raw;
-
-    // 3. It's a Map – join the values.
-    if (raw is Map) {
-      final parts = <String>[];
-      raw.forEach((key, value) {
-        if (value is String && value.isNotEmpty) {
-          parts.add('${key[0].toUpperCase()}${key.substring(1)}: $value');
-        }
-      });
-      return parts.isNotEmpty ? parts.join('\n') : 'Consult a specialist.';
-    }
-
-    // 4. Fallback.
-    return 'Consult a specialist.';
-  }
-
-  /// Parses expert_advice, which always has the shape:
-  /// {
-  ///   "status": "success",
-  ///   "results": {
-  ///     // Healthy:
-  ///     "Healthy": { "health_status": "Healthy", "advice": "..." }
-  ///     // OR diseased:
-  ///     "rice_blast": { "severity": "...", "treatment": "...", "symptoms": [...], "source": "..." }
-  ///   }
-  /// }
-  static List<ExpertAdvice> _parseExpertAdvice(Map<String, dynamic> raw) {
-    // The actual data lives inside "results". Fall back to the top-level map
-    // for older API responses that don't have the wrapper.
-    final Map<String, dynamic> results =
-        (raw['results'] as Map?)?.cast<String, dynamic>() ?? raw;
-
-    // Iterate over every entry in results.
-    final List<ExpertAdvice> advice = [];
-    for (final entry in results.entries) {
-      final val = entry.value;
-
-      // Skip metadata keys that are just strings/primitives (e.g., "status": "success")
-      if (val is! Map) continue;
-
-      if (entry.key == 'Healthy') {
-        // Healthy entry inside "results"
-        final detail = val.cast<String, dynamic>();
-        advice.add(ExpertAdvice(
-          diseaseName: 'Healthy',
-          status: detail['health_status'] ?? 'Healthy',
-          severity: 'None',
-          treatment:
-              detail['advice'] ?? raw['advice'] ?? 'No treatment needed.',
-          symptoms: 'None',
-          source: 'AI Inference',
-        ));
-      } else {
-        // Disease entry.
-        final detail = val.cast<String, dynamic>();
-        advice.add(ExpertAdvice(
-          diseaseName: entry.key,
-          status: entry.key,
-          severity: detail['severity'] ?? 'unknown',
-          treatment: _parseTreatment(detail),
-          symptoms: (detail['symptoms'] as List? ?? []).join(', '),
-          source: detail['source'] ?? 'AI Inference',
-        ));
-      }
-    }
-
-    // Should never be empty, but guard anyway.
-    if (advice.isEmpty) {
-      advice.add(ExpertAdvice(
-        diseaseName: 'Healthy',
-        status: 'Healthy',
-        severity: 'None',
-        treatment: 'No treatment needed.',
-        symptoms: 'None',
-        source: 'AI Inference',
-      ));
-    }
-
-    return advice;
-  }
-
-  // ---------------- HEADER ----------------
-  AppBar _buildHeader(BuildContext context) {
-    return AppBar(
-      backgroundColor: Colors.transparent,
-      elevation: 0,
-      leading: IconButton(
-        icon: const Icon(Icons.arrow_back),
-        onPressed: () => Navigator.pop(context),
-      ),
-      title: const Text(
-        "Review Image",
-        style: TextStyle(
-          fontSize: 18,
-          fontWeight: FontWeight.w600,
-        ),
-      ),
-      centerTitle: true,
-    );
-  }
-
-  // ---------------- IMAGE PREVIEW ----------------
-  Widget _buildImagePreview() {
-    return AnimatedBuilder(
-      animation: _pulseAnimation,
-      builder: (context, child) {
-        // Logic to switch colors based on loading vs result
-        Color borderColor = widget._isAnalyzing ? Colors.blue : (acceptedColor);
-        double glowSpread = widget._isAnalyzing ? _pulseAnimation.value : 0;
-
-        return Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 20),
-          child: Column(
-            children: [
-              //_statusBadge(),
-              const SizedBox(height: 10),
-              Expanded(
-                child: Container(
-                  decoration: BoxDecoration(
-                    borderRadius: BorderRadius.circular(16),
-                    border: Border.all(
-                      color: borderColor,
-                      width: 3,
-                    ),
-                    boxShadow: [
-                      if (_isLoading) // Only show glow when analyzing
-                        BoxShadow(
-                          color: Colors.black.withValues(alpha: 0.2),
-                          blurRadius: glowSpread * 2,
-                          spreadRadius: glowSpread,
-                        ),
-                    ],
-                  ),
-                  child: ClipRRect(
-                    borderRadius: BorderRadius.circular(13),
-                    child: InteractiveViewer(
-                      minScale: 0.2,
-                      maxScale: 4,
-                      child: Image.file(
-                        File(widget.editedImage.path!),
-                        fit: BoxFit.fitWidth,
-                      ),
-                    ),
-                  ),
-                ),
-              ),
-              const SizedBox(height: 12),
-              _focusVerified(), // You might want to hide this if _isLoading is true
-            ],
-          ),
-        );
-      },
-    );
-  }
-
-  Widget _statusBadge() {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-      decoration: BoxDecoration(
-        color: const Color(0xFF0E3A22),
-        borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: acceptedColor),
-      ),
-      child: Text(
-        widget._isAnalyzing ? "✓ AI READY" : "✗ AI NOT READY",
-        style: TextStyle(
-          color: acceptedColor,
-          fontWeight: FontWeight.w600,
-          fontSize: 12,
-        ),
-      ),
-    );
-  }
-
-  Widget _focusVerified() {
-    return Column(
-      children: [
-        //Icon(widget.status ? Icons.check_circle : Icons.block, color: widget.status ? acceptedColor : rejectedColor, size: 28),
-        SizedBox(height: 6),
-        Text(
-          widget._isAnalyzing ? "Analysis Pending." : "Image Staged",
-          style: TextStyle(
-            color: acceptedColor,
-            fontSize: 16,
-            fontWeight: FontWeight.w600,
-          ),
-        ),
-        SizedBox(height: 4),
-        Text(
-          widget._isAnalyzing
-              ? "Inference is pending. Please wait while we analyze the image quality and provide feedback."
-              : "Image is staged and ready... Tap 'Run Diagnosis' to start the AI analysis.",
-          style: TextStyle(
-            fontSize: 12,
-          ),
-          textAlign: TextAlign.center,
-        ),
-      ],
-    );
-  }
-
-  // ---------------- TOOLS ----------------
-  Widget _buildTools() {
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
-      child: Container(
-        padding: const EdgeInsets.symmetric(vertical: 14),
-        decoration: BoxDecoration(
-          color: const Color(0xFF102A1B),
-          borderRadius: BorderRadius.circular(16),
-        ),
-        child: Row(
-          mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-          children: [
-            ToolItem(
-              icon: Icons.edit,
-              label: "Edit",
-              onTap: () => onCrop(context),
-            ),
-            ToolItem(
-              icon: Icons.refresh,
-              label: "Reset",
-              onTap: () => resetImageEdit(),
-            ),
-            ToolItem(
-              icon: Icons.image_rounded,
-              label: "Change \nImage",
-              onTap: () => {Navigator.pop(context)},
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-
-  // ---------------- RUN BUTTON ----------------
-  Widget _buildRunButton() {
-    return InkWell(
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
-        child: SizedBox(
-          width: double.infinity,
-          height: 54,
-          child: ElevatedButton.icon(
-            onPressed: () async {
-              if (widget._isAnalyzing) {
-                final bool? confirm = await showDialog<bool>(
-                  context: context,
-                  builder: (context) => AlertDialog(
-                    title: Row(
-                      children: [
-                        Icon(Icons.cancel, color: Colors.red.shade600),
-                        const SizedBox(width: 10),
-                        const Text("Cancel Scan"),
-                      ],
-                    ),
-                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-                    content: const Text("Do you want to cancel the ongoing scan?"),
-                    actions: [
-                      TextButton(
-                        onPressed: () => Navigator.pop(context, false), 
-                        child: Text("No", style: TextStyle(color: Colors.grey.shade600)),
-                      ),
-                      ElevatedButton(
-                        onPressed: () => Navigator.pop(context, true),
-                        style: ElevatedButton.styleFrom(backgroundColor: Colors.red.shade600, foregroundColor: Colors.white),
-                        child: const Text("Yes, Cancel"),
-                      ),
-                    ],
-                  ),
-                );
-                
-                if (confirm == true) {
-                  Navigator.pop(context); // Go back to camera screen
-                }
-                return;
-              }
-
-              // ── Phase 1: API inference ──────────────────────────────────
-              // Inner try/catch handles ML/API errors (blurry image, server
-              // errors, bad format). On failure → AnalysisFailed screen.
-              LlmResult? llmResult;
-              Position? scanPosition;
-              String? locationName;
-              try {
-                setState(() => widget._isAnalyzing = true);
-
-                // Capture GPS location in parallel with inference
-                final locationFuture = LocationService.getCurrentPosition();
-                final result = await inferenceImage(widget.editedImage);
-                scanPosition = await locationFuture;
-
-                // Reverse geocode in background (don't block the flow)
-                if (scanPosition != null) {
-                  locationName = await LocationService.reverseGeocode(
-                    scanPosition.latitude,
-                    scanPosition.longitude,
-                  );
-                }
-
-                llmResult = LlmResult(
-                  detections: [
-                    for (var det in result['detections'])
-                      BoundingBoxes(
-                        confidence:
-                            (det['confidence'] as num?)?.toDouble() ?? 0.0,
-                        label: det['class'] ?? 'unknown',
-                        x1: _bbox(det['bbox'], 0, 'x1'),
-                        y1: _bbox(det['bbox'], 1, 'y1'),
-                        x2: _bbox(det['bbox'], 2, 'x2'),
-                        y2: _bbox(det['bbox'], 3, 'y2'),
-                        width: _bbox(det['bbox'], 2, 'x2') -
-                            _bbox(det['bbox'], 0, 'x1'),
-                        height: _bbox(det['bbox'], 3, 'y2') -
-                            _bbox(det['bbox'], 1, 'y1'),
-                      )
-                  ],
-                  count: (result['count'] as num).toInt(),
-                  processing_time_ms:
-                      (result['processing_time_ms'] as num).toDouble(),
-                  expert_advice: _parseExpertAdvice(result['expert_advice']),
-                  original_height: (result['original_height'] as num).toInt(),
-                  original_width: (result['original_width'] as num).toInt(),
-                );
-              } on Exception catch (inferenceError) {
-                setState(() => widget._isAnalyzing = false);
-                if (!context.mounted) return;
-                // inferenceError: $inferenceError
-                final errorStr = inferenceError.toString();
-                final isNetworkError = errorStr.contains('SocketException') ||
-                    errorStr.contains('ClientException') ||
-                    errorStr.contains('Failed host lookup') ||
-                    errorStr.contains('Connection refused') ||
-                    errorStr.contains('NETWORK_ERROR') ||
-                    errorStr.contains('status: 500') ||
-                    errorStr.contains('status: 503') ||
-                    errorStr.contains('status: 504');
-
-                Navigator.push(
-                  context,
-                  MaterialPageRoute(
-                    builder: (_) => AnalysisConfirmationScreen(
-                      state: isNetworkError
-                          ? ConfirmationState.uploadFailed
-                          : ConfirmationState.analysisFailed,
-                      imageFile: widget.editedImage,
-                      errorMessage: errorStr.replaceAll('Exception: ', ''),
-                    ),
-                  ),
-                );
-                return;
-              }
-
-              String recordId;
-              try {
-                // ── Phase 2: Firebase save ────────────────────────────────
-                recordId = await addInferenceResultToHistory(
-                    llmResult, widget.editedImage,
-                    position: scanPosition, locationName: locationName);
-              } on Exception catch (uploadError) {
-                // Network / Upload failure → Upload Failed screen
-                setState(() => widget._isAnalyzing = false);
-                if (!context.mounted) return;
-                Navigator.push(
-                  context,
-                  MaterialPageRoute(
-                    builder: (_) => AnalysisConfirmationScreen(
-                      state: ConfirmationState.uploadFailed,
-                      imageFile: widget.editedImage,
-                      errorMessage:
-                          uploadError.toString().replaceAll('Exception: ', ''),
-                    ),
-                  ),
-                );
-                return;
-              }
-
-              // ── Success: navigate to confirmation screen ──────────────
-              setState(() => widget._isAnalyzing = false);
-              if (!context.mounted) return;
-              Navigator.push(
-                context,
-                MaterialPageRoute(
-                  builder: (_) => AnalysisConfirmationScreen(
-                    state: ConfirmationState.success,
-                    imageFile: widget.editedImage,
-                    recordId: recordId,
-                    imageId: recordId, // nowId is used for both record & image
-                  ),
-                ),
-              );
-            },
-            icon: widget._isAnalyzing ? Icon(Icons.block) : Icon(Icons.biotech),
-            label: Text(
-              widget._isAnalyzing ? "" : "Run Diagnosis ",
-              style: TextStyle(
-                fontSize: 16,
-                fontWeight: FontWeight.w600,
-              ),
-            ),
-            style: ElevatedButton.styleFrom(
-              backgroundColor: acceptedColor,
-              foregroundColor: Colors.black,
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(14),
+  Widget build(BuildContext context) => IgnorePointer(
+        child: AnimatedBuilder(
+          animation: _controller,
+          builder: (_, band) => Align(
+              alignment: Alignment(
+                  0, Curves.easeInOut.transform(_controller.value) * 2 - 1),
+              child: band),
+          child: Container(
+            height: 120,
+            decoration: BoxDecoration(
+              border: const Border(
+                  bottom: BorderSide(color: Colors.white, width: 3)),
+              gradient: LinearGradient(
+                begin: Alignment.topCenter,
+                end: Alignment.bottomCenter,
+                colors: [
+                  Colors.white.withValues(alpha: 0),
+                  Colors.white.withValues(alpha: .45)
+                ],
               ),
             ),
           ),
         ),
-      ),
-    );
-  }
+      );
 }

@@ -1,47 +1,59 @@
-class ScanLocation {
-  final double latitude;
-  final double longitude;
-  final String? name;
-  final DateTime date;
-  final String severity;
-  final String diseaseName;
+import '../features/user/services/scan_summary.dart';
 
-  ScanLocation({
-    required this.latitude,
-    required this.longitude,
-    this.name,
-    required this.date,
-    this.severity = 'N/A',
-    this.diseaseName = 'Unknown',
-  });
+/// Scans made at one place.
+class ScanPlace {
+  final double latitude, longitude;
+  final String name;
+
+  /// Newest first.
+  final List<ScanSummary> scans;
+  ScanPlace(this.latitude, this.longitude, this.name, this.scans);
 }
 
+/// The figures on My Activity and in the report.
 class ActivityData {
-  final int healthyCount;
-  final int alertsCount;
-  final double healthyTrend;
-  final double alertsTrend;
-  final List<int> weeklyDetections; // Mon (0) to Sun (6)
-  final List<int> monthlyDetections; // 4 weeks of the month
-  final Map<String, int> diseaseDistribution;
-  final Map<DateTime, int> scansByDate;
-  final int totalScans;
-  final String avgTimeStr;
-  final List<ScanLocation> scanLocations;
-  final List<Map<String, dynamic>> scans;
+  /// Newest first.
+  final List<ScanSummary> scans;
+  ActivityData(this.scans);
 
-  ActivityData({
-    required this.healthyCount,
-    required this.alertsCount,
-    required this.healthyTrend,
-    required this.alertsTrend,
-    required this.weeklyDetections,
-    required this.monthlyDetections,
-    required this.diseaseDistribution,
-    required this.scansByDate,
-    required this.totalScans,
-    required this.avgTimeStr,
-    required this.scanLocations,
-    required this.scans,
-  });
+  int get total => scans.length;
+  int get clear => scans.where((s) => s.clear).length;
+  int get diseased => total - clear;
+
+  /// How often each disease was found, by id. Scans with none count under
+  /// `clear`.
+  Map<String, int> get found {
+    final counts = <String, int>{};
+    for (final s in scans) {
+      for (final id in s.clear ? ['clear'] : s.findings.map((f) => f.id)) {
+        counts[id] = (counts[id] ?? 0) + 1;
+      }
+    }
+    return Map.fromEntries(
+        counts.entries.toList()..sort((a, b) => b.value.compareTo(a.value)));
+  }
+
+  /// Places within about 100 m count as one.
+  List<ScanPlace> get places {
+    final places = <String, ScanPlace>{};
+    for (final s in scans) {
+      final record = s.scan['record'] as Map;
+      final lat = (record['latitude'] as num?)?.toDouble();
+      final lng = (record['longitude'] as num?)?.toDouble();
+      if (lat == null || lng == null) continue;
+      final key = '${lat.toStringAsFixed(3)},${lng.toStringAsFixed(3)}';
+      places
+          .putIfAbsent(
+              key,
+              () => ScanPlace(
+                  lat,
+                  lng,
+                  record['location_name'] as String? ??
+                      '${lat.toStringAsFixed(4)}, ${lng.toStringAsFixed(4)}',
+                  []))
+          .scans
+          .add(s);
+    }
+    return places.values.toList();
+  }
 }
