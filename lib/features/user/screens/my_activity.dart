@@ -11,6 +11,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:padizdoctor/features/camera_gallery/screens/gallery.dart';
 
 import '../../../core/utils/format_Name.dart';
+import '../../../core/utils/scan_image.dart';
 import '../../../model/MyActivityData.dart';
 
 class MyActivity extends StatefulWidget {
@@ -115,19 +116,23 @@ class _MyActivityState extends State<MyActivity> {
       return ((current - previous) / previous) * 100;
     }
 
-    String avgTimeStr = "0.0s";
-    if (statsDoc != null && statsDoc.exists) {
-      final statsMap = statsDoc.data() as Map<String, dynamic>?;
-      if (statsMap != null) {
-        final totalMs =
-            (statsMap['totalProcessingTime'] as num?)?.toDouble() ?? 0.0;
-        final totalSubs =
-            (statsMap['totalSubmissions'] as num?)?.toDouble() ?? 0.0;
-        if (totalSubs > 0) {
-          avgTimeStr = (totalMs / totalSubs / 1000.0).toStringAsFixed(1) + "s";
-        }
-      }
+    // Cloud totals cover older scans; scans on this phone carry their own time.
+    final statsMap = statsDoc != null && statsDoc.exists
+        ? statsDoc.data() as Map<String, dynamic>?
+        : null;
+    double totalMs =
+        (statsMap?['totalProcessingTime'] as num?)?.toDouble() ?? 0.0;
+    double totalSubs =
+        (statsMap?['totalSubmissions'] as num?)?.toDouble() ?? 0.0;
+    for (final scan in scans) {
+      final ms = scan['record']['processing_time_ms'] as num?;
+      if (ms == null) continue;
+      totalMs += ms;
+      totalSubs++;
     }
+    final avgTimeStr = totalSubs > 0
+        ? "${(totalMs / totalSubs / 1000.0).toStringAsFixed(1)}s"
+        : "0.0s";
 
     return ActivityData(
       healthyCount: healthyCount,
@@ -537,8 +542,8 @@ class _MyActivityState extends State<MyActivity> {
                             ClipRRect(
                               borderRadius: BorderRadius.circular(8),
                               child: imageUrl != null
-                                  ? Image.network(
-                                      imageUrl,
+                                  ? Image(
+                                      image: scanImageProvider(imageUrl),
                                       width: 60,
                                       height: 60,
                                       fit: BoxFit.cover,

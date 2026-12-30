@@ -468,19 +468,19 @@ class _ReviewCapturePageState extends State<ReviewCapturePage>
 
               String recordId;
               try {
-                // ── Phase 2: Firebase save ────────────────────────────────
+                // ── Phase 2: save on this phone ──────────────────────────
                 recordId = await addInferenceResultToHistory(
                     llmResult, widget.editedImage,
                     position: scanPosition, locationName: locationName);
               } on Exception catch (uploadError) {
-                // Network / Upload failure → Upload Failed screen
+                // Saving failed → Analysis Failed screen, with the reason
                 setState(() => widget._isAnalyzing = false);
                 if (!context.mounted) return;
                 Navigator.push(
                   context,
                   MaterialPageRoute(
                     builder: (_) => AnalysisConfirmationScreen(
-                      state: ConfirmationState.uploadFailed,
+                      state: ConfirmationState.analysisFailed,
                       imageFile: widget.editedImage,
                       errorMessage:
                           uploadError.toString().replaceAll('Exception: ', ''),

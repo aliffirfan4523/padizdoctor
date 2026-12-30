@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
-import 'package:cached_network_image/cached_network_image.dart';
 import '../../../../core/utils/bounding_box.dart';
+import '../../../../core/utils/scan_image.dart';
 import '../../../../model/model.dart';
 
 class DetectionHeader extends StatefulWidget {
@@ -29,7 +29,7 @@ class _DetectionHeaderState extends State<DetectionHeader> {
   }
 
   void _loadImageSize() {
-    final ImageStream stream = CachedNetworkImageProvider(widget.imageUrl)
+    final ImageStream stream = scanImageProvider(widget.imageUrl)
         .resolve(const ImageConfiguration());
     stream.addListener(ImageStreamListener((ImageInfo info, bool _) {
       if (mounted) {
@@ -55,8 +55,8 @@ class _DetectionHeaderState extends State<DetectionHeader> {
           return Stack(
             children: [
               // Use fit: BoxFit.fill to ensure the coordinates map 1:1 to the widget size
-              CachedNetworkImage(
-                imageUrl: widget.imageUrl,
+              Image(
+                image: scanImageProvider(widget.imageUrl),
                 fit: BoxFit.fill,
                 width: constraints.maxWidth,
                 height: constraints.maxHeight,
@@ -78,7 +78,7 @@ class _DetectionHeaderState extends State<DetectionHeader> {
 }
 
 void getImageSize(String url, void Function(Size size) onResult) {
-  final provider = CachedNetworkImageProvider(url);
+  final provider = scanImageProvider(url);
   final ImageStream stream = provider.resolve(const ImageConfiguration());
 
   stream.addListener(

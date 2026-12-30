@@ -1,7 +1,7 @@
-import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:padizdoctor/core/utils/bounding_box.dart';
+import 'package:padizdoctor/core/utils/scan_image.dart';
 import 'package:padizdoctor/model/diagnosis_result.dart';
 
 import '../../../core/utils/format_Name.dart';
@@ -105,12 +105,10 @@ class DiagnosticReportCard extends StatelessWidget {
                   child: Stack(
                     children: [
                       Positioned.fill(
-                        child: CachedNetworkImage(
-                          imageUrl: image['file_name'] ?? '',
+                        child: Image(
+                          image: scanImageProvider(image['file_name'] ?? ''),
                           fit: BoxFit.fill,
-                          placeholder: (context, url) =>
-                              Container(color: Colors.grey[200]),
-                          errorWidget: (context, url, error) =>
+                          errorBuilder: (context, error, stackTrace) =>
                               const Icon(Icons.error),
                         ),
                       ),

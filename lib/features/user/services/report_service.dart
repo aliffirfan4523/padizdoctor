@@ -1,3 +1,4 @@
+import 'dart:io';
 import 'dart:typed_data';
 import 'dart:ui' as ui;
 
@@ -10,9 +11,17 @@ import 'package:pdf/widgets.dart' as pw;
 import 'package:printing/printing.dart';
 
 import '../../../core/utils/format_Name.dart';
+import '../../../core/utils/scan_image.dart';
 import '../../../model/MyActivityData.dart';
+import 'my_history_service.dart';
 
 class ReportService {
+  static Future<Uint8List?> _loadImage(String location) async {
+    if (!isCloudImage(location)) return File(location).readAsBytes();
+    final response = await http.get(Uri.parse(location));
+    return response.statusCode == 200 ? response.bodyBytes : null;
+  }
+
   /// Generate and download the PDF report.
   /// [onProgress] is called with a human-readable status message at each step.
   static Future<void> generateAndDownloadReport(
@@ -134,7 +143,6 @@ class ReportService {
     );
 
     // ── Detail Pages: one per scan record ─────────────────────────────────
-    final db = FirebaseFirestore.instance;
     final scansToDetail = data.scans.take(20).toList();
     for (int i = 0; i < scansToDetail.length; i++) {
       if (isCancelled?.call() ?? false) return;
@@ -146,52 +154,28 @@ class ReportService {
       final image = scan['image'] as Map<String, dynamic>? ?? {};
       final recordId = scan['record_id']?.toString() ?? '';
 
-      // ── Fetch ALL results for this record ──
+      // ── Load results, diseases and treatment suggestions ──
       List<Map<String, dynamic>> allResults = [];
       List<dynamic> allBoxes = [];
-      try {
-        final resultSnap = await db
-            .collection('DiagnosisResult')
-            .where('record_id', isEqualTo: recordId)
-            .get();
-        if (isCancelled?.call() ?? false) return;
-        allResults = resultSnap.docs.map((d) => d.data()).toList();
-        for (final r in allResults) {
-          final boxes = r['bounding_boxes'] as List<dynamic>? ?? [];
-          allBoxes.addAll(boxes);
-        }
-      } catch (_) {}
-
-      if (isCancelled?.call() ?? false) return;
-
-      // ── Fetch diseases for each result ──
-      final diseaseIds = allResults
-          .map((r) => r['disease_id']?.toString())
-          .where((id) => id != null)
-          .toSet();
-      Map<String, Map<String, dynamic>> diseasesMap = {};
-      try {
-        final diseaseSnaps = await Future.wait(
-          diseaseIds.map((id) => db.collection('Disease').doc(id!).get()),
-        );
-        if (isCancelled?.call() ?? false) return;
-        for (final doc in diseaseSnaps) {
-          if (doc.exists) diseasesMap[doc.id] = doc.data() ?? {};
-        }
-      } catch (_) {}
-
-      if (isCancelled?.call() ?? false) return;
-
-      // ── Fetch treatment suggestions ──
+      Map<String, dynamic> diseasesMap = {};
       List<Map<String, dynamic>> suggestions = [];
       try {
-        final sugSnap = await db
-            .collection('TreatmentSuggestion')
-            .where('record_id', isEqualTo: recordId)
-            .get();
-        if (isCancelled?.call() ?? false) return;
-        suggestions = sugSnap.docs.map((d) => d.data()).toList();
-      } catch (_) {}
+        final details = await fetchFullAnalysisData(
+          recordId,
+          record['image_id']?.toString() ?? '',
+          cachedImageData: image,
+          cachedRecordData: record,
+        );
+        allResults = List<Map<String, dynamic>>.from(details['results']);
+        diseasesMap = Map<String, dynamic>.from(details['diseases']);
+        suggestions = List<Map<String, dynamic>>.from(details['suggestions']);
+        for (final r in allResults) {
+          allBoxes.addAll(r['bounding_boxes'] as List<dynamic>? ?? []);
+        }
+      } catch (e) {
+        debugPrint('Report details error: $e');
+      }
+      if (isCancelled?.call() ?? false) return;
 
       // ── Format metadata ──
       String dateStr = 'N/A';
@@ -214,11 +198,11 @@ class ReportService {
       pw.Widget imageWidget;
       if (imageUrl != null && imageUrl.isNotEmpty) {
         try {
-          final response = await http.get(Uri.parse(imageUrl));
+          final imageBytes = await _loadImage(imageUrl);
           if (isCancelled?.call() ?? false) return;
-          if (response.statusCode == 200) {
+          if (imageBytes != null) {
             final annotatedBytes =
-                await _drawBoundingBoxes(response.bodyBytes, allBoxes);
+                await _drawBoundingBoxes(imageBytes, allBoxes);
             if (isCancelled?.call() ?? false) return;
             final pdfImage = pw.MemoryImage(annotatedBytes);
             imageWidget = pw.Center(

@@ -1,7 +1,7 @@
-import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 
 import 'package:padizdoctor/app.dart';
+import 'package:padizdoctor/core/utils/scan_image.dart';
 
 import '../../../model/model.dart';
 
@@ -76,24 +76,21 @@ class ScanCard extends StatelessWidget {
               children: [
                 ClipRRect(
                   borderRadius: BorderRadius.circular(8),
-                  child: CachedNetworkImage(
-                      imageUrl: imagePath,
+                  child: Image(
+                      image: ResizeImage(scanImageProvider(imagePath),
+                          width: 192),
                       width: 64,
                       height: 64,
                       fit: BoxFit.cover,
-                      placeholder: (context, url) => Container(
-                        width: 64,
-                        height: 64,
-                        color: Colors.grey.shade200,
-                        child: const Center(
-                          child: SizedBox(
-                            width: 20,
-                            height: 20,
-                            child: CircularProgressIndicator(strokeWidth: 2),
-                          ),
-                        ),
-                      ),
-                      errorWidget: (context, url, error) => Container(
+                      frameBuilder: (context, child, frame, wasSynchronous) =>
+                          frame != null || wasSynchronous
+                              ? child
+                              : Container(
+                                  width: 64,
+                                  height: 64,
+                                  color: Colors.grey.shade200,
+                                ),
+                      errorBuilder: (context, error, stackTrace) => Container(
                         width: 64,
                         height: 64,
                         color: Colors.grey.shade200,

@@ -3,6 +3,9 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:firebase_storage/firebase_storage.dart';
 import 'package:rxdart/rxdart.dart';
 
+import '../../../core/services/local_scan_store.dart';
+import '../../../core/utils/disease_info.dart';
+
 // 1. Create a model to hold the combined data
 class CombinedScan {
   final Map<String, dynamic> record;
@@ -14,7 +17,47 @@ class CombinedScan {
 }
 
 class ScanService {
-  static Stream<List<Map<String, dynamic>>> getDetailedScans(String userId) {
+  /// Scans saved on this phone, plus older ones still in Firestore, newest
+  /// first. Without internet, the scans on the phone still show.
+  static Stream<List<Map<String, dynamic>>> getDetailedScans(String userId) =>
+      mergeScans(LocalScanStore.instance.watch(userId), _cloudScans(userId));
+
+  static Stream<List<Map<String, dynamic>>> mergeScans(
+    Stream<List<Map<String, dynamic>>> local,
+    Stream<List<Map<String, dynamic>>> cloud,
+  ) =>
+      CombineLatestStream.combine2(
+        local.map((scans) => scans.map(_toListItem).toList()),
+        // Cloud scans must never hide or delay the ones on the phone.
+        cloud
+            .onErrorReturn(const <Map<String, dynamic>>[])
+            .startWith(const <Map<String, dynamic>>[]),
+        (local, cloud) => [...local, ...cloud]..sort((a, b) {
+            final x = a['record']['timestamp'] as Timestamp?;
+            final y = b['record']['timestamp'] as Timestamp?;
+            if (x == null || y == null) {
+              return x == y ? 0 : (x == null ? 1 : -1);
+            }
+            return y.compareTo(x);
+          }),
+      );
+
+  static Map<String, dynamic> _toListItem(Map<String, dynamic> scan) {
+    final results = scan['results'] as List;
+    final result = results.isEmpty
+        ? <String, dynamic>{}
+        : results.first as Map<String, dynamic>;
+    return {
+      'record': scan['record'],
+      'record_id': scan['record']['image_id'],
+      'image': scan['image'],
+      'result': result,
+      'disease': localDiseaseInfo(result['disease_id'] as String?) ??
+          <String, dynamic>{},
+    };
+  }
+
+  static Stream<List<Map<String, dynamic>>> _cloudScans(String userId) {
     // Gate behind auth state — when the user signs out the stream
     // emits [] and stops all nested Firestore listeners, preventing
     // PERMISSION_DENIED errors from orphaned queries.
@@ -81,12 +124,28 @@ class ScanService {
   }
 }
 
+/// A scan saved on this phone, in the shape [fetchFullAnalysisData] returns.
+Map<String, dynamic> localAnalysisData(Map<String, dynamic> scan) {
+  final diseases = <String, dynamic>{};
+  for (final result in scan['results'] as List) {
+    final id = result['disease_id'] as String;
+    final info = localDiseaseInfo(id);
+    if (info != null) diseases[id] = info;
+  }
+  return {...scan, 'diseases': diseases};
+}
+
 // Logic to join the 4 collections needed for this screen
 Future<Map<String, dynamic>> fetchFullAnalysisData(
     String recordId, String imageId, {
     Map<String, dynamic>? cachedImageData,
     Map<String, dynamic>? cachedRecordData,
 }) async {
+  final uid = FirebaseAuth.instance.currentUser?.uid;
+  final local =
+      uid == null ? null : await LocalScanStore.instance.load(uid, recordId);
+  if (local != null) return localAnalysisData(local);
+
   final db = FirebaseFirestore.instance;
 
   try {
@@ -146,6 +205,9 @@ Future<Map<String, dynamic>> fetchFullAnalysisData(
 
 Future<void> deleteDiagnosisRecord(
     String recordId, String userId, String imageId) async {
+  if (await LocalScanStore.instance.delete(userId, recordId)) return;
+
+  // Not on this phone, so it is an older scan saved to Firebase.
   final firestore = FirebaseFirestore.instance;
   final storage = FirebaseStorage.instance;
   final batch = firestore.batch();
