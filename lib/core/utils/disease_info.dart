@@ -34,7 +34,8 @@ const diseaseGuides = <DiseaseGuide>[
       'Starts as small white or grey-green spots with a dark border.',
       'Grows into long, pointed marks with a pale centre and a brown edge.',
       'Marks can join up and dry out the whole leaf.',
-      'On the neck of the panicle, it causes empty or broken grain.',
+      'It can also attack the neck of the panicle, the stalk just under the '
+          'grain head. The grain then comes out empty or broken.',
     ],
     spread: [
       'Wind and rain splash.',
