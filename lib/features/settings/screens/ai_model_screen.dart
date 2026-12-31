@@ -45,8 +45,9 @@ class _AiModelScreenState extends State<AiModelScreen> {
       Text('AI descriptions', style: look.title(30)),
       const SizedBox(height: 10),
       Text(
-          'A small AI model can put a disease guide into plain words, without '
-          'internet. It is optional: scans and guides work without it.',
+          'A small AI model can put a disease guide into plain words and answer '
+          'questions about padi, without internet. It is optional: scans, '
+          'guides and the library work without it.',
           style: look.bodyText),
       const SizedBox(height: 16),
       if (choices.isEmpty)

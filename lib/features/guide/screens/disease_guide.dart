@@ -14,9 +14,9 @@ void openGuide(BuildContext context, [DiseaseGuide? guide]) => Navigator.push(
 
 // The design shows a leaf photo for each disease. Those photos can't be
 // shipped until their usage rights are known, so these pages are text only.
-class _GuidePage extends StatelessWidget {
+class GuidePage extends StatelessWidget {
   final List<Widget> children;
-  const _GuidePage({required this.children});
+  const GuidePage({super.key, required this.children});
 
   @override
   Widget build(BuildContext context) {
@@ -52,7 +52,7 @@ class GuideListScreen extends StatelessWidget {
   const GuideListScreen({super.key});
 
   @override
-  Widget build(BuildContext context) => _GuidePage(children: [
+  Widget build(BuildContext context) => GuidePage(children: [
         Text('Which one looks like your leaf?',
             style: Look.of(context).title(31)),
         const SizedBox(height: 18),
@@ -85,7 +85,7 @@ class GuideScreen extends StatelessWidget {
           Text(text, style: look.rowTitle),
         ]);
 
-    return _GuidePage(children: [
+    return GuidePage(children: [
       Text(guide.name, style: look.title(32)),
       const SizedBox(height: 8),
       Text(guide.description, style: look.bodyText),
