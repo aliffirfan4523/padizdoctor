@@ -2,6 +2,7 @@ import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../utils/disease_info.dart';
+import '../../utils/padi_library.dart';
 import 'description_engine.dart';
 import 'description_models.dart';
 import 'description_prompt.dart';
@@ -33,7 +34,13 @@ class Descriptions extends ChangeNotifier {
   int percent = 0;
   String? error;
 
-  /// Text written since the app started, by disease id.
+  /// The id under which an answer to a question is written.
+  static const answer = 'answer';
+
+  /// The question that [written] holds the answer to.
+  String? question;
+
+  /// Text written since the app started, by disease id or [answer].
   final written = <String, String>{};
   String? writing;
 
@@ -122,22 +129,31 @@ class Descriptions extends ChangeNotifier {
   }
 
   /// Writes a description of [guide] into [written]. One at a time.
-  Future<void> write(DiseaseGuide guide) async {
+  Future<void> write(DiseaseGuide guide) =>
+      _write(guide.id, descriptionPrompt(guide));
+
+  /// Answers [asked] from [pages] into [written], under [answer].
+  Future<void> ask(String asked, List<LibraryPage> pages) async {
+    if (installed == null || writing != null || pages.isEmpty) return;
+    question = asked;
+    await _write(answer, questionPrompt(asked, pages));
+  }
+
+  Future<void> _write(String id, String prompt) async {
     final model = installed;
     if (model == null || writing != null) return;
-    writing = guide.id;
+    writing = id;
     error = null;
-    written.remove(guide.id);
+    written.remove(id);
     notifyListeners();
     try {
-      await for (final text
-          in engine.write(model, descriptionPrompt(guide))) {
-        written[guide.id] = text;
+      await for (final text in engine.write(model, prompt)) {
+        written[id] = text;
         notifyListeners();
       }
     } catch (e) {
-      debugPrint('Writing a description failed: $e');
-      written.remove(guide.id);
+      debugPrint('Writing with the AI failed: $e');
+      written.remove(id);
       error = 'The AI could not write it. Close other apps and try again.';
     }
     writing = null;

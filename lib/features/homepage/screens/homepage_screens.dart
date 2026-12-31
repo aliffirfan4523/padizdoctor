@@ -6,6 +6,7 @@ import '../../../core/theme/look.dart';
 import '../../../core/utils/scan_time.dart';
 import '../../../core/widgets/look_widgets.dart';
 import '../../camera_gallery/screens/scan_tips.dart';
+import '../../guide/screens/ask_screen.dart';
 import '../../guide/screens/disease_guide.dart';
 import '../../user/services/my_history_service.dart';
 import '../../user/services/scan_summary.dart';
@@ -69,6 +70,13 @@ class HomeView extends StatelessWidget {
                   title: 'Disease guide',
                   subtitle: '4 diseases and their treatment',
                   onTap: () => openGuide(context),
+                ),
+                const SizedBox(height: 10),
+                LinkRow(
+                  icon: Icons.forum_rounded,
+                  title: 'Ask about padi',
+                  subtitle: 'Pests, fertiliser, water and more',
+                  onTap: () => openAsk(context),
                 ),
                 const SizedBox(height: 10),
                 Row(children: [
