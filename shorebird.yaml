@@ -1,0 +1,3 @@
+# Shorebird small updates: https://docs.shorebird.dev
+# The app_id is not a secret. Updates download in the background and apply at the next start.
+app_id: 07b855cc-297d-44f1-b93c-3db92d473a1b

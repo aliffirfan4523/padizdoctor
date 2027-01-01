@@ -8,6 +8,7 @@ import 'package:padizdoctor/features/main_wrapper/app_scaffold.dart';
 import 'package:padizdoctor/features/auth/services/auth_service.dart';
 
 import '../../core/services/reminders.dart';
+import '../../core/widgets/update_notice.dart';
 import '../../model/model.dart';
 import '../homepage/services/homepage_service.dart';
 import '../settings/services/settings_controller.dart';
@@ -31,6 +32,9 @@ class _MainNavigationViewState extends State<MainNavigationView> {
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) offerUpdate(context);
+    });
     Reminders.instance.onTap = _openReminder;
     Reminders.instance.takeLaunchScan().then((id) {
       if (id != null) _openReminder(id);

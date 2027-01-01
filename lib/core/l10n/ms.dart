@@ -509,4 +509,12 @@ const ms = <String, String>{
       'Model AI',
   'The small AI model on this phone writes poor Malay, so this is the guide.':
       'Model AI kecil dalam telefon ini tidak menulis Bahasa Melayu dengan baik, jadi ini ialah panduan.',
+  'A new update is ready':
+      'Kemas kini baharu sudah sedia',
+  'Close the app, then open it again to use it.':
+      'Tutup aplikasi, kemudian buka semula untuk menggunakannya.',
+  'Later':
+      'Kemudian',
+  'Close app':
+      'Tutup aplikasi',
 };
