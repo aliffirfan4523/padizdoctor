@@ -8,7 +8,8 @@ import 'gallery.dart';
 const _seenKey = 'hasSeenCameraInstructions';
 
 /// Opens the camera. The first time, it shows how to take a good photo.
-Future<void> startScan(BuildContext context) async {
+/// With [followUpOf], the scan is saved as a new look at that earlier one.
+Future<void> startScan(BuildContext context, {String? followUpOf}) async {
   final prefs = await SharedPreferences.getInstance();
   if (!context.mounted) return;
   if (!(prefs.getBool(_seenKey) ?? false)) {
@@ -17,8 +18,8 @@ Future<void> startScan(BuildContext context) async {
     await prefs.setBool(_seenKey, true);
     if (!context.mounted) return;
   }
-  await Navigator.push(
-      context, MaterialPageRoute(builder: (_) => const GalleryPicker()));
+  await Navigator.push(context,
+      MaterialPageRoute(builder: (_) => GalleryPicker(followUpOf: followUpOf)));
 }
 
 /// Returns true when the person pressed the button.

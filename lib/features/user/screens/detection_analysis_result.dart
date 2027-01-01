@@ -21,6 +21,7 @@ import '../../guide/screens/disease_guide.dart';
 import '../services/my_history_service.dart';
 import '../widgets/DiagnosticReportCard.dart';
 import '../widgets/ai_description.dart';
+import '../widgets/scan_record.dart';
 import '../../../core/widgets/status_bar_cover.dart';
 
 class AnalysisResultsScreen extends StatefulWidget {
@@ -144,6 +145,11 @@ class _AnalysisResultsScreenState extends State<AnalysisResultsScreen> {
                 sharing: _sharing != null,
                 onShare: (id) => _share(scan, id),
                 onDelete: _delete,
+                // Older scans kept in the cloud can't be filed or followed up.
+                record: isCloudImage(scan.photo)
+                    ? null
+                    : ScanRecordSection(
+                        userId: widget.userId, scanId: widget.recordId),
               ),
             ),
           ]);
@@ -271,12 +277,14 @@ class ResultView extends StatefulWidget {
   final bool sharing;
   final void Function(String diseaseId) onShare;
   final VoidCallback onDelete;
+  final Widget? record;
   const ResultView(
       {super.key,
       required this.scan,
       this.sharing = false,
       required this.onShare,
-      required this.onDelete});
+      required this.onDelete,
+      this.record});
 
   @override
   State<ResultView> createState() => _ResultViewState();
@@ -312,7 +320,8 @@ class _ResultViewState extends State<ResultView> {
       value: SystemUiOverlayStyle.light,
       child: Scaffold(
         backgroundColor: look.panel,
-        body: StatusBarCover(child: LayoutBuilder(
+        body: StatusBarCover(
+            child: LayoutBuilder(
           builder: (context, screen) => SingleChildScrollView(
             child: ConstrainedBox(
               constraints: BoxConstraints(minHeight: screen.maxHeight),
@@ -403,6 +412,7 @@ class _ResultViewState extends State<ResultView> {
               '${isCloudImage(scan.photo) ? 'Scanned' : 'Saved on this phone'}, '
               '${scanTimeInText(time)}.'),
         ..._place(look),
+        if (widget.record case final record?) record,
         const SizedBox(height: 24),
         BigButton('Scan closer to the marks',
             icon: Icons.center_focus_strong_rounded,
@@ -464,6 +474,7 @@ class _ResultViewState extends State<ResultView> {
           ),
       ],
       ..._place(look),
+      if (widget.record case final record?) record,
       const SizedBox(height: 20),
       Wrap(spacing: 8, runSpacing: 8, children: [
         PillTab('What to do',

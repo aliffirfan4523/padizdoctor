@@ -4,11 +4,13 @@ import 'dart:typed_data';
 
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:file_picker/file_picker.dart';
+import 'package:flutter/foundation.dart' show debugPrint;
 import 'package:geolocator/geolocator.dart';
 
 import '../../../core/services/disease_detector.dart';
 import '../../../core/services/local_scan_store.dart';
 import '../../../core/services/location_service.dart';
+import '../../../core/services/reminders.dart';
 import '../../../core/utils/disease_info.dart';
 import '../../../model/model.dart';
 
@@ -29,9 +31,26 @@ Future<String> saveScan(PlatformFile photo, DetectionOutcome outcome,
     position: place,
     locationName: place == null
         ? null
-        : await LocationService.reverseGeocode(
-            place.latitude, place.longitude),
+        : await LocationService.reverseGeocode(place.latitude, place.longitude),
   );
+}
+
+/// Marks scan [id] as a new look at scan [earlierId], in the same field.
+Future<void> linkFollowUp(
+    LocalScanStore store, String userId, String id, String earlierId) async {
+  try {
+    final earlier = await store.load(userId, earlierId);
+    if (earlier == null) return;
+    await store.updateRecord(userId, id, {
+      'follow_up_of': earlierId,
+      'field_id': earlier['record']['field_id'],
+    });
+    // The spot has been checked, so its reminder is no longer needed.
+    await Reminders.instance.cancel(earlierId);
+  } catch (e) {
+    // The scan itself is saved, so its result still opens.
+    debugPrint('Could not link the follow-up scan: $e');
+  }
 }
 
 /// Adds the built-in guide for each disease that was found.
@@ -172,9 +191,8 @@ Map<String, dynamic> buildLocalScan(
       id: subId,
       record_id: id,
       disease_id: advice.diseaseName, // 'Healthy' for Healthy scans
-      confidence_score: advice.diseaseName == 'Healthy'
-          ? 1.0
-          : (bestDet?.confidence ?? 0.0),
+      confidence_score:
+          advice.diseaseName == 'Healthy' ? 1.0 : (bestDet?.confidence ?? 0.0),
       severity: advice.severity,
       symptoms: advice.symptoms,
       bounding_boxes: specificBoxes,

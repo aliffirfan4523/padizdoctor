@@ -7,6 +7,11 @@ import 'package:cloud_firestore/cloud_firestore.dart' show Timestamp;
 import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
 
+import '../../model/field.dart';
+
+/// Everything kept on the phone for one user.
+typedef FarmRecords = ({List<Map<String, dynamic>> scans, List<Field> fields});
+
 /// Keeps scans and their photos on the phone, so saving needs no server.
 ///
 /// Each scan is two files under `scans/<userId>/`: `<id>.json` and a photo.
@@ -80,6 +85,88 @@ class LocalScanStore {
     return scans;
   }
 
+  /// Changes entries in a saved scan's record, such as its field. A null value
+  /// removes the entry. Returns false if the scan isn't on this phone.
+  Future<bool> updateRecord(
+          String userId, String id, Map<String, Object?> changes) =>
+      _inTurn(() async {
+        final file = await _scanFile(userId, id);
+        if (!await file.exists()) return false;
+        final scan = await _read(file);
+        final record = {...scan['record'] as Map<String, dynamic>, ...changes}
+          ..removeWhere((_, value) => value == null);
+        final image = scan['image'] as Map<String, dynamic>;
+        await _replace(file, {
+          ...scan,
+          'record': record,
+          'image': {...image, 'file_name': p.basename(image['file_name'])},
+        });
+        _changes.add(null);
+        return true;
+      });
+
+  // Kept outside `scans/`, where every JSON file is a scan.
+  Future<File> _fieldsFile(String userId) async => File(p.join(
+      (await _baseDirectory()).path, 'fields', '${p.basename(userId)}.json'));
+
+  /// A user's fields, by name.
+  Future<List<Field>> fields(String userId) async {
+    final file = await _fieldsFile(userId);
+    if (!await file.exists()) return [];
+    try {
+      return [
+        for (final json in jsonDecode(await file.readAsString()) as List)
+          Field.fromJson(json as Map<String, dynamic>)
+      ]..sort((a, b) => a.name.toLowerCase().compareTo(b.name.toLowerCase()));
+    } catch (_) {
+      // Keep the damaged file: the next change would otherwise write over it.
+      await file.rename('${file.path}.damaged');
+      return [];
+    }
+  }
+
+  /// Adds [field], or replaces the one with the same id.
+  Future<void> saveField(String userId, Field field) => _changeFields(
+      userId,
+      (all) => all
+        ..removeWhere((f) => f.id == field.id)
+        ..add(field));
+
+  /// Removes a field. Its scans are kept.
+  Future<void> deleteField(String userId, String id) =>
+      _changeFields(userId, (all) => all..removeWhere((f) => f.id == id));
+
+  Future<void> _changeFields(
+          String userId, List<Field> Function(List<Field>) change) =>
+      _inTurn(() async {
+        final all = change(await fields(userId));
+        final file = await _fieldsFile(userId);
+        await file.parent.create(recursive: true);
+        await _replace(file, [for (final f in all) f.toJson()]);
+        _changes.add(null);
+      });
+
+  /// Writes a whole file, so a crash can't leave a half-written one.
+  Future<void> _replace(File file, Object json) async {
+    final temp = File('${file.path}.tmp');
+    await temp.writeAsString(jsonEncode(json, toEncodable: _encode),
+        flush: true);
+    await temp.rename(file.path);
+  }
+
+  /// Runs changes one after another, so that none overwrites another.
+  Future<T> _inTurn<T>(Future<T> Function() change) {
+    final result = _queue.then((_) => change());
+    _queue = result.then((_) {}, onError: (_) {});
+    return result;
+  }
+
+  Future<void> _queue = Future.value();
+
+  /// The user's scans and fields now, and again after every change.
+  Stream<FarmRecords> watchRecords(String userId) => watch(userId)
+      .asyncMap((scans) async => (scans: scans, fields: await fields(userId)));
+
   /// The space a user's scans and photos take up.
   Future<int> bytes(String userId) async {
     final dir = await _userDir(userId);
@@ -149,6 +236,10 @@ class LocalScanStore {
       );
       await delete(fromUserId, id);
       moved++;
+    }
+    for (final field in await fields(fromUserId)) {
+      await saveField(toUserId, field);
+      await deleteField(fromUserId, field.id);
     }
     return moved;
   }

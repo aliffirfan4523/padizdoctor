@@ -5,6 +5,7 @@ import 'package:firebase_storage/firebase_storage.dart';
 import 'package:rxdart/rxdart.dart';
 
 import '../../../core/services/local_scan_store.dart';
+import '../../../core/services/reminders.dart';
 import '../../../core/utils/disease_info.dart';
 
 // 1. Create a model to hold the combined data
@@ -144,7 +145,15 @@ Future<Map<String, dynamic>> fetchFullAnalysisData(
   Map<String, dynamic>? cachedRecordData,
 }) async {
   final local = await LocalScanStore.instance.load(currentUserId, recordId);
-  if (local != null) return localAnalysisData(local);
+  if (local != null) {
+    final field = (await LocalScanStore.instance.fields(currentUserId))
+        .where((f) => f.id == local['record']['field_id'])
+        .firstOrNull;
+    return {
+      ...localAnalysisData(local),
+      if (field != null) 'field': field.toJson(),
+    };
+  }
 
   final db = FirebaseFirestore.instance;
 
@@ -205,7 +214,10 @@ Future<Map<String, dynamic>> fetchFullAnalysisData(
 
 Future<void> deleteDiagnosisRecord(
     String recordId, String userId, String imageId) async {
-  if (await LocalScanStore.instance.delete(userId, recordId)) return;
+  if (await LocalScanStore.instance.delete(userId, recordId)) {
+    await Reminders.instance.cancel(recordId);
+    return;
+  }
 
   // Not on this phone, so it is an older scan saved to Firebase.
   final firestore = FirebaseFirestore.instance;

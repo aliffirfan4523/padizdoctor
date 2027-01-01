@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:geolocator/geolocator.dart';
 
 import '../../../core/services/disease_detector.dart';
+import '../../../core/services/local_scan_store.dart';
 import '../../../core/services/location_service.dart';
 import '../../../core/services/session.dart';
 import '../../../core/theme/look.dart';
@@ -26,6 +27,7 @@ class ReviewCapturePage extends StatefulWidget {
   final Future<String> Function(PlatformFile photo, DetectionOutcome outcome,
       Future<Position?> position) save;
   final Future<Position?> Function() locate;
+  final String? followUpOf;
 
   const ReviewCapturePage({
     super.key,
@@ -33,6 +35,7 @@ class ReviewCapturePage extends StatefulWidget {
     this.detect = detectDisease,
     this.save = saveScan,
     this.locate = LocationService.getCurrentPosition,
+    this.followUpOf,
   });
 
   @override
@@ -81,6 +84,9 @@ class _ReviewCapturePageState extends State<ReviewCapturePage> {
     final position = await _position;
     if (!mounted || run != _run) return;
     final id = await widget.save(_photo, _outcome!, Future.value(position));
+    if (widget.followUpOf case final earlier?) {
+      await linkFollowUp(LocalScanStore.instance, _userId, id, earlier);
+    }
     if (!mounted) return;
     Navigator.of(context).pushNamedAndRemoveUntil(
       AppRoutes.analysisResult,
