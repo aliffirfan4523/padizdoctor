@@ -1,3 +1,4 @@
+import '../../../core/l10n/tr.dart';
 import 'package:flutter/material.dart';
 
 import '../../../core/theme/look.dart';
@@ -36,12 +37,12 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
     if (!mounted) return;
     if (result == 'success') {
       ScaffoldMessenger.of(context)
-          .showSnackBar(SnackBar(content: Text('Link sent to $email')));
+          .showSnackBar(SnackBar(content: Text(tr('Link sent to {email}', {'email': email}))));
       Navigator.pop(context);
     } else {
       setState(() {
         _busy = false;
-        _error = result;
+        _error = tr(result);
       });
     }
   }
@@ -50,14 +51,14 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
   Widget build(BuildContext context) => Form(
         key: _form,
         child: FormPage(
-          title: 'Forgot password',
+          title: tr('Forgot password'),
           headerHeight: 255,
           children: [
-            Text('We will email you a link to set a new password.',
+            Text(tr('We will email you a link to set a new password.'),
                 style: Look.of(context).bodyText),
             const SizedBox(height: 18),
             LookField(
-                label: 'Email',
+                label: tr('Email'),
                 hint: 'name@example.com',
                 controller: _email,
                 enabled: !_busy,
@@ -68,7 +69,7 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
           ],
           footer: [
             const SizedBox(height: 16),
-            BigButton(_busy ? 'Sending…' : 'Send link',
+            BigButton(_busy ? tr('Sending…') : tr('Send link'),
                 onTap: _busy ? null : _send),
           ],
         ),

@@ -1,3 +1,4 @@
+import '../l10n/tr.dart';
 import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
@@ -320,7 +321,7 @@ class FullPhotoScreen extends StatelessWidget {
           ),
           PhotoTopBar(
               leading: PhotoButton(
-                  Icons.close_rounded, 'Close', () => Navigator.pop(context))),
+                  Icons.close_rounded, tr('Close'), () => Navigator.pop(context))),
         ]),
       );
 }

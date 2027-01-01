@@ -1,3 +1,4 @@
+import '../l10n/tr.dart';
 import 'dart:convert';
 import 'package:geolocator/geolocator.dart';
 import 'package:http/http.dart' as http;
@@ -45,7 +46,7 @@ class LocationService {
 
       final response = await http.get(url, headers: {
         'User-Agent': 'PadizDoctor/1.0',
-        'Accept-Language': 'en',
+        'Accept-Language': appLanguage.name,
       }).timeout(const Duration(seconds: 5));
 
       if (response.statusCode == 200) {

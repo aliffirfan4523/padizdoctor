@@ -1,3 +1,4 @@
+import '../l10n/tr.dart';
 import 'package:flutter/material.dart';
 
 import '../theme/look.dart';
@@ -249,23 +250,25 @@ Future<bool> confirmDelete(BuildContext context, [int count = 1]) async {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(count == 1 ? 'Delete this scan?' : 'Delete $count scans?',
+            Text(count == 1
+                ? tr('Delete this scan?')
+                : tr('Delete {n} scans?', {'n': count}),
                 style: look.section.copyWith(fontSize: 22)),
             const SizedBox(height: 12),
             Text(
                 count == 1
-                    ? 'The scan and its photo will be removed. You cannot undo this.'
-                    : 'The scans and their photos will be removed. You cannot undo this.',
+                    ? tr('The scan and its photo will be removed. You cannot undo this.')
+                    : tr('The scans and their photos will be removed. You cannot undo this.'),
                 style: look.bodyText.copyWith(color: look.muted)),
             const SizedBox(height: 18),
             Row(children: [
               Expanded(
-                  child: BigButton('Cancel',
+                  child: BigButton(tr('Cancel'),
                       kind: ButtonKind.soft,
                       onTap: () => Navigator.pop(context, false))),
               const SizedBox(width: 10),
               Expanded(
-                  child: BigButton('Delete',
+                  child: BigButton(tr('Delete'),
                       kind: ButtonKind.danger,
                       onTap: () => Navigator.pop(context, true))),
             ]),

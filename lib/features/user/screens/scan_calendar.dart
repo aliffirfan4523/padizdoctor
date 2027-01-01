@@ -1,3 +1,4 @@
+import '../../../core/l10n/tr.dart';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 
@@ -51,18 +52,18 @@ class _ScanCalendarScreenState extends State<ScanCalendarScreen> {
     final monthName = DateFormat.MMMM().format(_month);
 
     return FormPage(
-      title: 'Scans by day',
+      title: tr('Scans by day'),
       children: [
         Row(children: [
           IconButton.filledTonal(
-              tooltip: 'Previous month',
+              tooltip: tr('Previous month'),
               icon: const Icon(Icons.chevron_left_rounded),
               onPressed: () => _turn(-1)),
           Expanded(
               child: Text(DateFormat.yMMMM().format(_month),
                   textAlign: TextAlign.center, style: look.rowTitle)),
           IconButton(
-              tooltip: 'Next month',
+              tooltip: tr('Next month'),
               icon: const Icon(Icons.chevron_right_rounded),
               onPressed: isCurrent ? null : () => _turn(1)),
         ]),
@@ -71,16 +72,16 @@ class _ScanCalendarScreenState extends State<ScanCalendarScreen> {
         Divider(color: look.line, height: 24),
         Text(
             day == null
-                ? 'All of $monthName'
+                ? tr('All of {month}', {'month': monthName})
                 : _sameDay(day, _today)
-                    ? 'Today'
+                    ? tr('Today')
                     : DateFormat('d MMMM').format(day),
             style: look.section),
         const SizedBox(height: 6),
         if (shown.isEmpty)
           Padding(
             padding: const EdgeInsets.symmetric(vertical: 8),
-            child: Text(day == null ? 'No scans.' : 'No scans on this day.',
+            child: Text(day == null ? tr('No scans.') : tr('No scans on this day.'),
                 style: look.bodyText.copyWith(color: look.muted)),
           ),
         for (final s in shown) ScanRow(s, onTap: () => widget.onOpen(s.scan)),
@@ -88,7 +89,7 @@ class _ScanCalendarScreenState extends State<ScanCalendarScreen> {
       footer: [
         if (day != null) ...[
           const SizedBox(height: 14),
-          BigButton('Show all of $monthName',
+          BigButton(tr('Show all of {month}', {'month': monthName}),
               kind: ButtonKind.soft, onTap: () => setState(() => _day = null)),
         ],
       ],
@@ -110,8 +111,10 @@ class _ScanCalendarScreenState extends State<ScanCalendarScreen> {
       return Semantics(
         button: !future,
         selected: picked,
-        label: '${DateFormat('d MMMM').format(date)}'
-            '${has ? ', has scans' : ''}',
+        label: has
+            ? tr('{date}, has scans',
+                {'date': DateFormat('d MMMM').format(date)})
+            : DateFormat('d MMMM').format(date),
         excludeSemantics: true,
         child: InkResponse(
           onTap: future ? null : () => setState(() => _day = date),
@@ -154,7 +157,7 @@ class _ScanCalendarScreenState extends State<ScanCalendarScreen> {
           Expanded(
               child: FittedBox(
                   fit: BoxFit.scaleDown,
-                  child: Text(name, style: look.small(13)))),
+                  child: Text(tr(name), style: look.small(13)))),
       ]),
       const SizedBox(height: 6),
       for (var week = 0; week * 7 < blank + days; week++)

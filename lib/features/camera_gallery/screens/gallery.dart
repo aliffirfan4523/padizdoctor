@@ -1,3 +1,4 @@
+import '../../../core/l10n/tr.dart';
 import 'dart:async';
 import 'dart:io';
 import 'dart:math' as math;
@@ -131,7 +132,7 @@ class _GalleryPickerState extends State<GalleryPicker>
       await _controller!.setFlashMode(_flash ? FlashMode.off : FlashMode.torch);
       if (mounted) setState(() => _flash = !_flash);
     } catch (_) {
-      _say('This camera has no flash.');
+      _say(tr('This camera has no flash.'));
     }
   }
 
@@ -159,7 +160,7 @@ class _GalleryPickerState extends State<GalleryPicker>
           ));
       if (mounted) await _review(File(path));
     } catch (_) {
-      _say('Could not take the photo. Please try again.');
+      _say(tr('Could not take the photo. Please try again.'));
     } finally {
       if (mounted) {
         setState(() => _taking = false);
@@ -177,7 +178,7 @@ class _GalleryPickerState extends State<GalleryPicker>
       }
       await pick();
     } catch (_) {
-      _say('Could not open that photo.');
+      _say(tr('Could not open that photo.'));
     } finally {
       if (mounted) {
         setState(() => _taking = false);
@@ -239,7 +240,7 @@ class _GalleryPickerState extends State<GalleryPicker>
           children: [
             Padding(
               padding: const EdgeInsets.fromLTRB(22, 26, 22, 16),
-              child: Text('Choose a photo', style: look.title(25)),
+              child: Text(tr('Choose a photo'), style: look.title(25)),
             ),
             Expanded(
               child: GridView.builder(
@@ -249,7 +250,7 @@ class _GalleryPickerState extends State<GalleryPicker>
                 itemCount: assets.length,
                 itemBuilder: (context, i) => Semantics(
                   button: true,
-                  label: 'Photo ${i + 1}',
+                  label: tr('Photo {n}', {'n': i + 1}),
                   child: GestureDetector(
                     onTap: () => Navigator.pop(context, assets[i]),
                     child: AssetThumbnail(asset: assets[i]),
@@ -263,7 +264,7 @@ class _GalleryPickerState extends State<GalleryPicker>
     );
     final file = await asset?.file;
     if (asset != null && file == null)
-      return _say('Could not open that photo.');
+      return _say(tr('Could not open that photo.'));
     if (file != null) await _useFile(file.path);
   }
 
@@ -276,11 +277,11 @@ class _GalleryPickerState extends State<GalleryPicker>
   Future<void> _useFile(String path) async {
     final type = p.extension(path).toLowerCase();
     if (!const ['.jpg', '.jpeg', '.png', '.webp'].contains(type)) {
-      return _say('Please choose a JPG, PNG or WebP photo.');
+      return _say(tr('Please choose a JPG, PNG or WebP photo.'));
     }
     final file = File(path);
     if (await file.length() > 20 * 1024 * 1024) {
-      return _say('This photo is too large. The limit is 20 MB.');
+      return _say(tr('This photo is too large. The limit is 20 MB.'));
     }
     final folder = await getTemporaryDirectory();
     final copy = await file.copy(p.join(
@@ -375,11 +376,11 @@ class CameraView extends StatelessWidget {
             ),
             PhotoTopBar(
               leading: PhotoButton(
-                  Icons.close_rounded, 'Close', () => Navigator.pop(context)),
+                  Icons.close_rounded, tr('Close'), () => Navigator.pop(context)),
               actions: [
                 PhotoButton(
                     flash ? Icons.flash_on_rounded : Icons.flash_off_rounded,
-                    flash ? 'Turn the light off' : 'Turn the light on',
+                    flash ? tr('Turn the light off') : tr('Turn the light on'),
                     busy ? null : onFlash),
               ],
             ),
@@ -395,9 +396,9 @@ class CameraView extends StatelessWidget {
                     liveRegion: true,
                     child: Text(
                       switch (hint) {
-                        CameraHint.none => 'Put the sick part in the middle',
-                        CameraHint.steady => 'Hold still',
-                        CameraHint.ready => 'Ready, take the photo',
+                        CameraHint.none => tr('Put the sick part in the middle'),
+                        CameraHint.steady => tr('Hold still'),
+                        CameraHint.ready => tr('Ready, take the photo'),
                       },
                       style: look.section.copyWith(
                           fontSize: 22,
@@ -424,7 +425,7 @@ class CameraView extends StatelessWidget {
                 child: Row(children: [
                   Expanded(
                     child: Center(
-                      child: ToolButton(Icons.photo_library_rounded, 'Gallery',
+                      child: ToolButton(Icons.photo_library_rounded, tr('Gallery'),
                           busy ? null : onGallery,
                           size: 54),
                     ),
@@ -433,7 +434,7 @@ class CameraView extends StatelessWidget {
                     child: Center(
                       child: Semantics(
                         button: true,
-                        label: 'Take photo',
+                        label: tr('Take photo'),
                         child: GestureDetector(
                           onTap: busy ? null : () => onTake(view, frame),
                           child: Container(
@@ -460,8 +461,8 @@ class CameraView extends StatelessWidget {
                   ),
                   Expanded(
                     child: Center(
-                      child: ToolButton(Icons.info_rounded, 'Tips',
-                          () => showScanTips(context, button: 'Got it'),
+                      child: ToolButton(Icons.info_rounded, tr('Tips'),
+                          () => showScanTips(context, button: tr('Got it')),
                           size: 54),
                     ),
                   ),
@@ -491,20 +492,20 @@ class CameraOffView extends StatelessWidget {
                 size: 72, color: Colors.white54)),
         PhotoTopBar(
             leading: PhotoButton(
-                Icons.close_rounded, 'Close', () => Navigator.pop(context))),
+                Icons.close_rounded, tr('Close'), () => Navigator.pop(context))),
         const PanelTop(),
       ]),
       panel: [
-        Text('Allow the camera', style: look.title(27)),
+        Text(tr('Allow the camera'), style: look.title(27)),
         const SizedBox(height: 5),
         Text(
-            'PadizDoctor needs the camera to take a photo of the leaf. Turn it '
-            'on in your phone settings.',
+            tr('PadizDoctor needs the camera to take a photo of the leaf. Turn it '
+            'on in your phone settings.'),
             style: look.bodyText.copyWith(color: look.muted)),
         const SizedBox(height: 20),
-        BigButton('Open phone settings', onTap: onSettings),
+        BigButton(tr('Open phone settings'), onTap: onSettings),
         const SizedBox(height: 10),
-        BigButton('Choose from gallery',
+        BigButton(tr('Choose from gallery'),
             icon: Icons.photo_library_rounded,
             kind: ButtonKind.soft,
             onTap: onGallery),

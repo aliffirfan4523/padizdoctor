@@ -1,3 +1,4 @@
+import '../../../core/l10n/tr.dart';
 import 'package:flutter/material.dart';
 
 import '../../../core/theme/look.dart';
@@ -132,13 +133,14 @@ class ScanRow extends StatelessWidget {
           Expanded(
             child:
                 Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text(scan.clear ? 'No disease detected' : scan.name,
+              Text(scan.clear ? tr('No disease detected') : scan.name,
                   style: look.rowTitle),
               const SizedBox(height: 2),
               Text(
                   scan.clear
                       ? time
-                      : '${scan.findings.first.percent}% match, $time',
+                      : tr('{n}% match, {time}',
+                          {'n': scan.findings.first.percent, 'time': time}),
                   style: look.small(14)),
             ]),
           ),

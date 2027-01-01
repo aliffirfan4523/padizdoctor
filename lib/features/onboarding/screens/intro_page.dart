@@ -1,3 +1,4 @@
+import '../../../core/l10n/tr.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -62,19 +63,19 @@ class IntroPage extends StatelessWidget {
                 padding: EdgeInsets.fromLTRB(
                     22, 22, 22, 20 + MediaQuery.paddingOf(context).bottom),
                 child: Column(children: [
-                  Text('Welcome to PadizDoctor',
+                  Text(tr('Welcome to PadizDoctor'),
                       textAlign: TextAlign.center, style: look.title(27)),
                   const SizedBox(height: 10),
                   Text(
-                      'Take a photo of a padi leaf to find its disease and what to do about it.',
+                      tr('Take a photo of a padi leaf to find its disease and what to do about it.'),
                       textAlign: TextAlign.center,
                       style: look.bodyText.copyWith(color: look.muted)),
                   const SizedBox(height: 10),
-                  point(Icons.wifi_off_rounded, 'Works without internet'),
+                  point(Icons.wifi_off_rounded, tr('Works without internet')),
                   point(Icons.smartphone_rounded,
-                      'Your scans stay on this phone'),
+                      tr('Your scans stay on this phone')),
                   const SizedBox(height: 28),
-                  BigButton('Get started', onTap: () => _finish(context)),
+                  BigButton(tr('Get started'), onTap: () => _finish(context)),
                 ]),
               ),
             ]),

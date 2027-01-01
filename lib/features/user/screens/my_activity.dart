@@ -1,3 +1,4 @@
+import '../../../core/l10n/tr.dart';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 
@@ -61,7 +62,7 @@ class _ActivityViewState extends State<ActivityView> {
           return StatusBarCover(child: ListView(
             padding: const EdgeInsets.only(bottom: 44),
             children: [
-              TabHeader('My Activity',
+              TabHeader(tr('My Activity'),
                   action: scans == null || scans.isEmpty
                       ? null
                       : FilledButton.icon(
@@ -83,16 +84,16 @@ class _ActivityViewState extends State<ActivityView> {
               if (snapshot.hasError)
                 Padding(
                   padding: const EdgeInsets.all(22),
-                  child: Text('Could not load your scans.',
+                  child: Text(tr('Could not load your scans.'),
                       style: Look.of(context).bodyText),
                 )
               else if (scans != null && scans.isEmpty)
                 EmptyState(
                   icon: Icons.bar_chart_rounded,
-                  title: 'Nothing to show yet',
+                  title: tr('Nothing to show yet'),
                   text:
-                      'Scan a leaf to see your results by day, the diseases found and where you scanned.',
-                  button: 'Scan your first leaf',
+                      tr('Scan a leaf to see your results by day, the diseases found and where you scanned.'),
+                  button: tr('Scan your first leaf'),
                   buttonIcon: Icons.center_focus_strong_rounded,
                   onTap: () => startScan(context),
                 )
@@ -124,9 +125,9 @@ class _ActivityViewState extends State<ActivityView> {
 
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
       Row(children: [
-        figure(data.total, data.total == 1 ? 'scan' : 'scans', look.text),
-        figure(data.diseased, 'with disease', look.red),
-        figure(data.clear, 'clear', look.green),
+        figure(data.total, data.total == 1 ? tr('scan') : tr('scans'), look.text),
+        figure(data.diseased, tr('with disease'), look.red),
+        figure(data.clear, tr('clear'), look.green),
       ]),
       line,
       Wrap(
@@ -134,12 +135,12 @@ class _ActivityViewState extends State<ActivityView> {
         crossAxisAlignment: WrapCrossAlignment.center,
         runSpacing: 8,
         children: [
-          Text('Results by day', style: look.section),
+          Text(tr('Results by day'), style: look.section),
           Row(mainAxisSize: MainAxisSize.min, children: [
-            PillTab('Week',
+            PillTab(tr('Week'),
                 selected: !_month, onTap: () => setState(() => _month = false)),
             const SizedBox(width: 6),
-            PillTab('Month',
+            PillTab(tr('Month'),
                 selected: _month, onTap: () => setState(() => _month = true)),
           ]),
         ],
@@ -156,21 +157,21 @@ class _ActivityViewState extends State<ActivityView> {
           ]),
       ]),
       line,
-      Text('Diseases found', style: look.section),
+      Text(tr('Diseases found'), style: look.section),
       const SizedBox(height: 14),
       FoundRing(data.found),
       const SizedBox(height: 12),
-      Text('One scan can show more than one disease.', style: look.small(14)),
+      Text(tr('One scan can show more than one disease.'), style: look.small(14)),
       line,
       if (places.isNotEmpty) ...[
         Wrap(
           alignment: WrapAlignment.spaceBetween,
           crossAxisAlignment: WrapCrossAlignment.center,
           children: [
-            Text('Where you scanned', style: look.section),
+            Text(tr('Where you scanned'), style: look.section),
             TextButton(
               onPressed: () => _push(FullMapScreen(scans: data.scans)),
-              child: Text('Open map',
+              child: Text(tr('Open map'),
                   style:
                       look.rowTitle.copyWith(fontSize: 15, color: look.green)),
             ),
@@ -185,11 +186,13 @@ class _ActivityViewState extends State<ActivityView> {
         for (final p in places.take(3))
           PlaceRow(p,
               detail:
-                  p.scans.length == 1 ? '1 scan' : '${p.scans.length} scans',
+                  p.scans.length == 1
+                  ? tr('1 scan')
+                  : tr('{n} scans', {'n': p.scans.length}),
               onTap: () => _push(FullMapScreen(scans: data.scans))),
         const SizedBox(height: 10),
       ],
-      BigButton('Save report as PDF',
+      BigButton(tr('Save report as PDF'),
           icon: Icons.download_rounded,
           kind: ButtonKind.soft,
           onTap: () =>

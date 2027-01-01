@@ -1,3 +1,4 @@
+import '../../../core/l10n/tr.dart';
 import 'dart:io';
 import 'dart:math' as math;
 
@@ -111,7 +112,7 @@ class _EditPhotoScreenState extends State<EditPhotoScreen> {
       if (!mounted) return;
       setState(() => _saving = false);
       ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Could not change this photo.')));
+          SnackBar(content: Text(tr('Could not change this photo.'))));
     }
   }
 
@@ -172,7 +173,7 @@ class _EditPhotoScreenState extends State<EditPhotoScreen> {
         ),
         PhotoTopBar(
           leading: PhotoButton(
-              Icons.close_rounded, 'Cancel', () => Navigator.pop(context)),
+              Icons.close_rounded, tr('Cancel'), () => Navigator.pop(context)),
           actions: [
             TextButton(
               onPressed: _edit.isNone || _saving
@@ -190,31 +191,31 @@ class _EditPhotoScreenState extends State<EditPhotoScreen> {
                     fontSize: 15,
                     fontWeight: FontWeight.w700),
               ),
-              child: const Text('Reset'),
+              child: Text(tr('Reset')),
             ),
           ],
         ),
         const PanelTop(),
       ]),
       panel: [
-        Text('Edit photo', style: look.title(27)),
+        Text(tr('Edit photo'), style: look.title(27)),
         const SizedBox(height: 4),
-        Text('Drag the corners to keep only the sick part.',
+        Text(tr('Drag the corners to keep only the sick part.'),
             style: look.bodyText.copyWith(color: look.muted)),
         const SizedBox(height: 18),
         Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Expanded(
-              child: ToolButton(Icons.rotate_left_rounded, 'Rotate left',
+              child: ToolButton(Icons.rotate_left_rounded, tr('Rotate left'),
                   () => change(_edit.turnLeft()))),
           Expanded(
-              child: ToolButton(Icons.rotate_right_rounded, 'Rotate right',
+              child: ToolButton(Icons.rotate_right_rounded, tr('Rotate right'),
                   () => change(_edit.turnRight()))),
           Expanded(
               child: ToolButton(
-                  Icons.flip_rounded, 'Flip', () => change(_edit.mirror()))),
+                  Icons.flip_rounded, tr('Flip'), () => change(_edit.mirror()))),
         ]),
         const SizedBox(height: 18),
-        BigButton(_saving ? 'Saving the photo' : 'Use this photo',
+        BigButton(_saving ? tr('Saving the photo') : tr('Use this photo'),
             onTap: _saving ? null : _use),
       ],
     );
@@ -251,7 +252,7 @@ class _EditPhotoScreenState extends State<EditPhotoScreen> {
                         child: Image(
                             image: image,
                             fit: BoxFit.fill,
-                            semanticLabel: 'Your photo'),
+                            semanticLabel: tr('Your photo')),
                       ),
                     ),
                   ),

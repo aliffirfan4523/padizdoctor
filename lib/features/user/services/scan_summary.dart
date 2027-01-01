@@ -1,3 +1,4 @@
+import '../../../core/l10n/tr.dart';
 import 'package:cloud_firestore/cloud_firestore.dart' show Timestamp;
 import 'package:flutter/material.dart';
 
@@ -44,9 +45,9 @@ class ScanSummary {
   String get imageId => scan['record']['image_id'].toString();
   bool get clear => findings.isEmpty;
   String get name =>
-      clear ? 'No disease' : findings.map((f) => f.name).join(', ');
+      clear ? tr('No disease') : findings.map((f) => f.name).join(', ');
   String get badge =>
-      clear ? 'Clear' : findings.map((f) => '${f.percent}%').join(' + ');
+      clear ? tr('Clear') : findings.map((f) => '${f.percent}%').join(' + ');
 }
 
 void openScan(BuildContext context, String userId, Map<String, dynamic> scan) {

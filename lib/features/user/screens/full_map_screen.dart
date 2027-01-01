@@ -1,3 +1,4 @@
+import '../../../core/l10n/tr.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_map/flutter_map.dart';
@@ -36,7 +37,7 @@ class _FullMapScreenState extends State<FullMapScreen> {
     } catch (_) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(content: Text('Could not find where you are.')));
+            SnackBar(content: Text(tr('Could not find where you are.'))));
       }
     }
   }
@@ -57,11 +58,11 @@ class _FullMapScreenState extends State<FullMapScreen> {
               ScanMap(places,
                   key: ValueKey(_clear), controller: _map, noteBottom: 40),
               PhotoTopBar(
-                leading: PhotoButton(Icons.arrow_back_rounded, 'Back',
+                leading: PhotoButton(Icons.arrow_back_rounded, tr('Back'),
                     () => Navigator.maybePop(context)),
                 actions: [
                   PhotoButton(
-                      Icons.my_location_rounded, 'Where I am', _moveToMe)
+                      Icons.my_location_rounded, tr('Where I am'), _moveToMe)
                 ],
               ),
               const PanelTop(),
@@ -72,13 +73,13 @@ class _FullMapScreenState extends State<FullMapScreen> {
             child: ListView(
               padding: const EdgeInsets.fromLTRB(22, 0, 22, 24),
               children: [
-                Text('Where you scanned', style: look.title(24)),
+                Text(tr('Where you scanned'), style: look.title(24)),
                 const SizedBox(height: 12),
                 Wrap(spacing: 8, runSpacing: 8, children: [
-                  for (final (value, label) in const [
-                    (null, 'All'),
-                    (false, 'Diseased'),
-                    (true, 'Clear'),
+                  for (final (value, label) in [
+                    (null, tr('All')),
+                    (false, tr('Diseased')),
+                    (true, tr('Clear')),
                   ])
                     PillTab(label,
                         selected: _clear == value,
@@ -88,15 +89,14 @@ class _FullMapScreenState extends State<FullMapScreen> {
                 if (places.isEmpty)
                   Padding(
                     padding: const EdgeInsets.symmetric(vertical: 8),
-                    child: Text('No places to show.',
+                    child: Text(tr('No places to show.'),
                         style: look.bodyText.copyWith(color: look.muted)),
                   ),
                 for (final p in places)
                   PlaceRow(
                     p,
                     detail:
-                        '${p.scans.length == 1 ? '1 scan' : '${p.scans.length} scans'}'
-                        '${p.scans.first.time == null ? '' : ', last on ${DateFormat('d MMM').format(p.scans.first.time!)}'}',
+                        _visits(p.scans.length, p.scans.first.time),
                     onTap: () => _map.move(LatLng(p.latitude, p.longitude), 16),
                   ),
               ],
@@ -106,6 +106,14 @@ class _FullMapScreenState extends State<FullMapScreen> {
       ),
     );
   }
+}
+
+String _visits(int count, DateTime? last) {
+  final scans = count == 1 ? tr('1 scan') : tr('{n} scans', {'n': count});
+  return last == null
+      ? scans
+      : tr('{scans}, last on {date}',
+          {'scans': scans, 'date': DateFormat('d MMM').format(last)});
 }
 
 class PlaceRow extends StatelessWidget {
