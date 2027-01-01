@@ -407,7 +407,7 @@ const ms = <String, String>{
   'Fertiliser and soil': 'Baja dan tanah',
   'Water and weeds': 'Air dan rumpai',
   'Planting': 'Penanaman',
-  'Harvest and storage': 'Tuaian dan simpanan',
+  'Harvest and storage': 'Tuaian dan penyimpanan',
   'Safety': 'Keselamatan',
   'Language': 'Bahasa',
   'No user signed in.': 'Tiada pengguna log masuk.',
