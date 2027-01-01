@@ -421,7 +421,6 @@ const ms = <String, String>{
   'Failed to send reset email.': 'E-mel set semula gagal dihantar.',
   'No internet. Signing in needs it once. You can use the app as a guest.':
       'Tiada internet. Log masuk memerlukannya sekali. Anda boleh guna aplikasi sebagai tetamu.',
-<<<<<<< HEAD
   // Fields, reminders and comparing scans.
   'Leaf and tiller stage': 'Peringkat daun dan anak padi',
   'Booting and flowering stage': 'Peringkat bunting dan berbunga',
@@ -502,7 +501,6 @@ const ms = <String, String>{
   'Scans and crop age for each plot': 'Imbasan dan umur padi bagi setiap petak',
   'Sowing date': 'Tarikh semai',
   'Crop age': 'Umur padi',
-=======
   'AI explanation':
       'Penjelasan AI',
   'This disease in plain words':
@@ -511,5 +509,4 @@ const ms = <String, String>{
       'Model AI',
   'The small AI model on this phone writes poor Malay, so this is the guide.':
       'Model AI kecil dalam telefon ini tidak menulis Bahasa Melayu dengan baik, jadi ini ialah panduan.',
->>>>>>> 014fc4dd96e9660da4a6a8c41cbc5361dcecc43a
 };
