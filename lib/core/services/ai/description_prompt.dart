@@ -3,30 +3,26 @@ import '../../utils/disease_info.dart';
 import '../../utils/padi_library.dart';
 
 /// The guide's facts for one disease, and nothing else, for the model to put
-/// in its own words. Chemical advice is left out on purpose: the app only
-/// shows it word for word from the guide.
-String descriptionPrompt(DiseaseGuide guide) =>
-    appLanguage == AppLanguage.ms ? _malayDescription(guide) : '''
-You help padi farmers. Describe the disease below in short sentences of plain English: what it is, what to look for, then what helps it spread.
-Use only these facts. Do not add anything. Do not mention chemicals, sprays or doses.
-Keep separate signs in separate sentences, and say which part of the plant each one is on. Do not join a sign on the leaf with a sign on the grain.
+/// in its own words. What to do is left out on purpose: the app shows it word
+/// for word from the guide, as small models get advice wrong.
+///
+/// The facts are one run of text. With a label on each line, the smallest
+/// model copied them back as a list instead of explaining them.
+String descriptionPrompt(DiseaseGuide guide) {
+  final notes = '${guide.description} ${guide.symptoms.join(' ')}';
+  final spread = guide.spread.join(' ');
+  return appLanguage == AppLanguage.ms
+      ? '''
+Nota: $notes Perkara yang menyebarkan atau menggalakkannya: $spread
 
-Disease: ${guide.name}
-About: ${guide.description}
-Signs: ${guide.symptoms.join(' ')}
-Spreads through: ${guide.spread.join(' ')}
+Padi seorang petani dijangkiti ${guide.name}. Terangkan kepada petani itu dengan ayat anda sendiri yang mudah, dalam Bahasa Melayu Malaysia, dalam 2 perenggan pendek: dahulu apa yang berlaku pada pokok, kemudian mengapa ia berlaku. Panggil petani itu "anda". Guna nota ini sahaja dan jangan tambah sebab lain. Jangan beri nasihat dan jangan sebut bahan kimia atau semburan. Tanpa salam, tanpa senarai, tanpa tajuk.
+'''
+      : '''
+Notes: $notes Things that spread it or help it grow: $spread
+
+A farmer's padi has ${guide.name}. Explain it to the farmer in your own simple words, in 2 short paragraphs: first what is happening to the plant, then why it happens. Use only the notes and do not add other causes. Do not give advice and do not mention chemicals or sprays. No greeting, no sign-off, no lists, no headings.
 ''';
-
-String _malayDescription(DiseaseGuide guide) => '''
-Anda membantu petani padi. Terangkan penyakit di bawah dalam ayat pendek dalam Bahasa Melayu Malaysia yang mudah: apa itu, tanda yang perlu dicari, kemudian apa yang menyebarkannya.
-Guna fakta ini sahaja. Jangan tambah apa-apa. Jangan sebut bahan kimia, semburan atau dos.
-Tulis tanda yang berlainan dalam ayat berasingan, dan nyatakan bahagian pokok bagi setiap satu. Jangan gabungkan tanda pada daun dengan tanda pada bijirin.
-
-Penyakit: ${guide.name}
-Tentang: ${guide.description}
-Tanda: ${guide.symptoms.join(' ')}
-Merebak melalui: ${guide.spread.join(' ')}
-''';
+}
 
 /// A question and the library pages to answer it from. The pages are cut to
 /// fit the model, which also needs room to reply.

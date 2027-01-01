@@ -1,5 +1,7 @@
+import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:padizdoctor/core/l10n/tr.dart';
 import 'package:padizdoctor/core/services/ai/description_engine.dart';
 import 'package:padizdoctor/core/services/ai/description_models.dart';
 import 'package:padizdoctor/core/services/ai/description_prompt.dart';
@@ -8,6 +10,7 @@ import 'package:padizdoctor/core/services/ai/phone_spec.dart';
 import 'package:padizdoctor/core/theme/look.dart';
 import 'package:padizdoctor/core/utils/disease_info.dart';
 import 'package:padizdoctor/features/settings/screens/ai_model_screen.dart';
+import 'package:padizdoctor/features/user/screens/explanation_screen.dart';
 import 'package:padizdoctor/features/user/widgets/ai_description.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -43,6 +46,9 @@ class FakeEngine implements DescriptionEngine {
 
 List<String> ids(PhoneSpec p) => [for (final m in modelsFor(p)) m.id];
 
+final photo = MemoryImage(base64Decode(
+    'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg=='));
+
 void main() {
   setUp(() => SharedPreferences.setMockInitialValues({}));
 
@@ -59,7 +65,7 @@ void main() {
     expect(ids(phone(11860000000, arm64: false)), isEmpty);
   });
 
-  test('the prompt carries the guide but no chemical advice', () {
+  test('the prompt carries the guide but no advice', () {
     for (final guide in diseaseGuides) {
       final prompt = descriptionPrompt(guide);
       expect(prompt, contains(guide.name));
@@ -134,7 +140,7 @@ void main() {
     Descriptions.instance = Descriptions(FakeEngine(),
         readPhone: () async => phone(3000000000));
     await tester.pumpWidget(
-        app(Scaffold(body: AiDescription(diseaseGuides.first))));
+        app(Scaffold(body: AiDescription(diseaseGuides.first, photo: photo))));
     await tester.pumpAndSettle();
     expect(find.textContaining('AI'), findsNothing);
   });
@@ -158,11 +164,28 @@ void main() {
     expect(find.text('Remove from this phone'), findsOneWidget);
 
     await tester.pumpWidget(
-        app(Scaffold(body: AiDescription(diseaseGuides.first))));
+        app(Scaffold(body: AiDescription(diseaseGuides.first, photo: photo))));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Describe it with AI'));
+    await tester.tap(find.text('AI explanation'));
     await tester.pumpAndSettle();
     expect(find.text('A fungus. Look for long marks.'), findsOneWidget);
-    expect(find.textContaining('It can be wrong'), findsOneWidget);
+    expect(find.textContaining('Written by AI'), findsOneWidget);
+    // What to do comes from the guide, not the model.
+    expect(find.text(diseaseGuides.first.chemical), findsOneWidget);
+  });
+
+  testWidgets('the smallest model does not write Malay', (tester) async {
+    final engine = FakeEngine();
+    final d = Descriptions.instance =
+        Descriptions(engine, readPhone: () async => phone(5867000000));
+    await d.load();
+    await d.download(d.choices.last);
+    await setAppLanguage(AppLanguage.ms);
+    addTearDown(() => setAppLanguage(AppLanguage.en));
+    await tester.pumpWidget(app(ExplanationScreen(
+        guide: diseaseGuides.first, photo: photo)));
+    await tester.pumpAndSettle();
+    expect(d.written, isEmpty);
+    expect(find.text(diseaseGuides.first.description), findsOneWidget);
   });
 }
