@@ -96,5 +96,6 @@ flutter:
     - assets/images/
     - assets/fonts/Figtree-OFL.txt
     - assets/models/
+    - shorebird.yaml
 
   
