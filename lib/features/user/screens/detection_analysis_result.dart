@@ -1,14 +1,8 @@
-import '../../../core/l10n/tr.dart';
-import 'dart:io';
-import 'dart:ui' as ui;
-
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
-import 'package:path_provider/path_provider.dart';
-import 'package:share_plus/share_plus.dart';
 
+import '../../../core/l10n/tr.dart';
 import '../../../core/theme/look.dart';
 import '../../../core/utils/disease_info.dart';
 import '../../../core/utils/format_Name.dart';
@@ -19,8 +13,8 @@ import '../../../core/widgets/photo_area.dart';
 import '../../../model/model.dart';
 import '../../camera_gallery/screens/scan_tips.dart';
 import '../../guide/screens/disease_guide.dart';
+import '../../report/send_scan_screen.dart';
 import '../services/my_history_service.dart';
-import '../widgets/DiagnosticReportCard.dart';
 import '../widgets/ai_description.dart';
 import '../../../core/widgets/status_bar_cover.dart';
 
@@ -51,38 +45,9 @@ class _AnalysisResultsScreenState extends State<AnalysisResultsScreen> {
     cachedImageData: widget.cachedImageData,
     cachedRecordData: widget.cachedRecordData,
   ).then(ScanResult.fromData);
-  final _shareKey = GlobalKey();
-  String? _sharing; // The disease shown on the picture being shared.
 
-  Future<void> _share(ScanResult scan, String diseaseId) async {
-    setState(() => _sharing = diseaseId);
-    try {
-      await precacheImage(scanImageProvider(scan.photo), context,
-          onError: (_, __) {});
-      // The report loads its own copy of the photo after its first frame.
-      await Future.delayed(const Duration(milliseconds: 600));
-      await WidgetsBinding.instance.endOfFrame;
-      final report = _shareKey.currentContext!.findRenderObject()!
-          as RenderRepaintBoundary;
-      final picture = await report.toImage(
-          pixelRatio: (3200 / report.size.width).clamp(3.0, 6.0));
-      final bytes = await picture.toByteData(format: ui.ImageByteFormat.png);
-      picture.dispose();
-      final folder = await getTemporaryDirectory();
-      final file = File('${folder.path}/diagnosis_report.png');
-      await file.writeAsBytes(bytes!.buffer.asUint8List());
-      await Share.shareXFiles([XFile(file.path)],
-          text: tr('My padi leaf scan from PadizDoctor'));
-    } catch (e) {
-      debugPrint('Sharing failed: $e');
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-            content: Text(tr('Could not make the picture to share.'))));
-      }
-    } finally {
-      if (mounted) setState(() => _sharing = null);
-    }
-  }
+  void _send(ScanResult scan) => Navigator.push(context,
+      MaterialPageRoute<void>(builder: (_) => SendScanScreen(scan: scan)));
 
   Future<void> _delete() async {
     if (!await confirmDelete(context) || !mounted) return;
@@ -115,39 +80,11 @@ class _AnalysisResultsScreenState extends State<AnalysisResultsScreen> {
               ),
             );
           }
-          return Stack(children: [
-            if (_sharing != null)
-              // Off the screen: only drawn to make a picture of it.
-              Positioned(
-                left: -2000,
-                top: -2000,
-                child: RepaintBoundary(
-                  key: _shareKey,
-                  child: Theme(
-                    data: Look.theme(Brightness.light),
-                    child: Material(
-                      child: DiagnosticReportCard(
-                        image: scan.data['image'],
-                        record: scan.data['record'],
-                        results: scan.data['results'],
-                        diseases: scan.data['diseases'],
-                        allSuggestions: scan.data['suggestions'],
-                        detections: scan.marks,
-                        activeLabel: _sharing,
-                      ),
-                    ),
-                  ),
-                ),
-              ),
-            Positioned.fill(
-              child: ResultView(
-                scan: scan,
-                sharing: _sharing != null,
-                onShare: (id) => _share(scan, id),
-                onDelete: _delete,
-              ),
-            ),
-          ]);
+          return ResultView(
+            scan: scan,
+            onShare: () => _send(scan),
+            onDelete: _delete,
+          );
         },
       );
 }
@@ -269,13 +206,11 @@ class ScanResult {
 
 class ResultView extends StatefulWidget {
   final ScanResult scan;
-  final bool sharing;
-  final void Function(String diseaseId) onShare;
+  final VoidCallback onShare;
   final VoidCallback onDelete;
   const ResultView(
       {super.key,
       required this.scan,
-      this.sharing = false,
       required this.onShare,
       required this.onDelete});
 
@@ -342,15 +277,7 @@ class _ResultViewState extends State<ResultView> {
                             () => Navigator.pop(context)),
                         actions: [
                           PhotoButton(
-                              widget.sharing
-                                  ? Icons.hourglass_top_rounded
-                                  : Icons.share_rounded,
-                              tr('Share'),
-                              widget.sharing
-                                  ? null
-                                  : () => widget.onShare(found.isEmpty
-                                      ? 'Healthy'
-                                      : found[_disease].id)),
+                              Icons.share_rounded, tr('Share'), widget.onShare),
                           PhotoButton(Icons.delete_outline_rounded, tr('Delete'),
                               widget.onDelete),
                         ],
@@ -410,6 +337,11 @@ class _ResultViewState extends State<ResultView> {
                   {'time': scanTimeInText(time)})),
         ..._place(look),
         const SizedBox(height: 24),
+        BigButton(tr('Send to an agriculture officer'),
+            icon: Icons.send_rounded,
+            kind: ButtonKind.soft,
+            onTap: widget.onShare),
+        const SizedBox(height: 10),
         BigButton(tr('Scan closer to the marks'),
             icon: Icons.center_focus_strong_rounded,
             onTap: () => startScan(context)),
@@ -517,6 +449,9 @@ class _ResultViewState extends State<ResultView> {
           ),
         ]),
       ),
+      const SizedBox(height: 12),
+      BigButton(tr('Send to an agriculture officer'),
+          icon: Icons.send_rounded, onTap: widget.onShare),
     ];
   }
 
