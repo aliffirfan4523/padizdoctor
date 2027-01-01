@@ -46,7 +46,7 @@ const ms = <String, String>{
   'Check that the marks are clear, then find the disease.':
       'Pastikan tanda jelas, kemudian cari penyakitnya.',
   'Edit': 'Sunting',
-  'Reset': 'Set semula',
+  'Reset': 'Tetapkan semula',
   'Change': 'Tukar',
   'Find disease': 'Cari penyakit',
   'Looking for disease': 'Sedang mencari penyakit',
@@ -407,7 +407,7 @@ const ms = <String, String>{
   'Fertiliser and soil': 'Baja dan tanah',
   'Water and weeds': 'Air dan rumpai',
   'Planting': 'Penanaman',
-  'Harvest and storage': 'Tuaian dan simpanan',
+  'Harvest and storage': 'Tuaian dan penyimpanan',
   'Safety': 'Keselamatan',
   'Language': 'Bahasa',
   'No user signed in.': 'Tiada pengguna log masuk.',
@@ -418,7 +418,7 @@ const ms = <String, String>{
       'Kata laluan terlalu lemah. Guna sekurang-kurangnya 6 aksara.',
   'Failed to link account.': 'Akaun gagal dipautkan.',
   'No account found with that email.': 'Tiada akaun dengan e-mel itu.',
-  'Failed to send reset email.': 'E-mel set semula gagal dihantar.',
+  'Failed to send reset email.': 'E-mel tetapan semula gagal dihantar.',
   'No internet. Signing in needs it once. You can use the app as a guest.':
       'Tiada internet. Log masuk memerlukannya sekali. Anda boleh guna aplikasi sebagai tetamu.',
   // Fields, reminders and comparing scans.
@@ -429,7 +429,7 @@ const ms = <String, String>{
   'Leaf disease can still be slowed now. Go easy on extra nitrogen and check again in a few days.':
       'Penyakit daun masih boleh diperlahankan sekarang. Jangan berlebihan menambah nitrogen dan periksa semula dalam beberapa hari.',
   'Disease now can cut the grain you get. Also look at the stalk just under the grain head, and ask your agriculture officer early.':
-      'Penyakit pada masa ini boleh mengurangkan hasil padi. Periksa juga tangkai di bawah bulir, dan rujuk pegawai pertanian dengan segera.',
+      'Penyakit pada masa ini boleh mengurangkan hasil padi. Periksa juga pangkal tangkai padi, dan rujuk pegawai pertanian dengan segera.',
   'Harvest is near. Before any spray, read on the label how many days to wait before harvest.':
       'Masa menuai sudah hampir. Sebelum menyembur, baca pada label berapa hari perlu ditunggu sebelum menuai.',
   'If you have sown this field again, change its sowing date.':
@@ -461,7 +461,7 @@ const ms = <String, String>{
   'Enter a name.': 'Masukkan nama.',
   'Add the sowing date': 'Tambah tarikh semai',
   'The day the seed was sown, also for transplanted padi':
-      'Hari benih disemai, termasuk bagi padi yang diubah tanam',
+      'Hari benih disemai, termasuk bagi padi yang dicedung',
   'Save field': 'Simpan petak',
   'Which field is this?': 'Petak yang mana?',
   'No field': 'Tiada petak',
@@ -496,13 +496,13 @@ const ms = <String, String>{
   'Before': 'Sebelum',
   'After': 'Selepas',
   'Tap a photo to zoom in. The number of marks also depends on how close the photo was taken, so compare the photos too.':
-      'Ketik gambar untuk zum. Bilangan tanda juga bergantung pada jarak gambar diambil, jadi bandingkan gambarnya juga.',
+      'Tekan gambar untuk besarkan. Bilangan tanda juga bergantung pada jarak gambar diambil, jadi bandingkan gambarnya juga.',
   'photo': 'gambar',
   'Scans and crop age for each plot': 'Imbasan dan umur padi bagi setiap petak',
   'Sowing date': 'Tarikh semai',
   'Crop age': 'Umur padi',
   'AI explanation':
-      'Penjelasan AI',
+      'Penerangan AI',
   'This disease in plain words':
       'Penyakit ini dalam bahasa mudah',
   'AI model':

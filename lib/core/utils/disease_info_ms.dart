@@ -9,13 +9,13 @@ const diseaseGuidesMs = <DiseaseGuide>[
     look: 'Tanda panjang, tirus di kedua-dua hujung',
     description: 'Penyakit kulat, juga dipanggil karah daun, karah pangkal '
         'daun atau karah tangkai. Ia boleh menyerang padi dari peringkat anak '
-        'benih hingga pengisian bijirin.',
+        'benih hingga pengisian biji.',
     symptoms: [
       'Bermula sebagai bintik kecil putih atau hijau kelabu dengan tepi gelap.',
       'Membesar menjadi tanda panjang dan tirus dengan tengah pucat dan tepi '
           'perang.',
       'Tanda boleh bercantum dan mengeringkan seluruh daun.',
-      'Ia juga boleh menyerang tangkai di bawah gugusan padi. Bijirin menjadi '
+      'Ia juga boleh menyerang pangkal tangkai padi. Biji padi menjadi '
           'hampa atau pecah.',
     ],
     spread: [
@@ -49,7 +49,7 @@ const diseaseGuidesMs = <DiseaseGuide>[
       'Membesar menjadi tanda bulat atau bujur, ada yang bertengah kelabu atau '
           'bertepi kuning.',
       'Banyak bintik boleh bercantum dan mematikan sebahagian daun.',
-      'Pada bijirin, ia meninggalkan bintik perang dan menurunkan mutu.',
+      'Pada biji padi, ia meninggalkan bintik perang dan menurunkan mutu.',
     ],
     spread: [
       'Benih, jerami dan rumpai yang dijangkiti.',
@@ -65,14 +65,14 @@ const diseaseGuidesMs = <DiseaseGuide>[
     ],
     chemical: 'Rawatan benih atau semburan berdaftar boleh digunakan apabila '
         'serangan tinggi. Ikut label dan nasihat setempat.',
-    confusedWith: {'rice_blast': 'Tanda lebih panjang, tirus di kedua hujung.'},
+    confusedWith: {'rice_blast': 'Tanda lebih panjang, tirus di kedua-dua hujung.'},
     source: 'CABI Plantwise, IRRI, EPPO',
   ),
   DiseaseGuide(
     id: 'bacterial_leaf_blight',
     name: 'Hawar Daun Bakteria',
     look: 'Jalur pucat dengan tepi beralun',
-    description: 'Penyakit bakteria, juga dipanggil BLB atau kresek. Lebih '
+    description: 'Penyakit bakteria, juga dipanggil BLB. Lebih '
         'awal ia bermula, lebih banyak hasil boleh hilang.',
     symptoms: [
       'Jalur kelihatan basah bermula di hujung daun, tepi daun atau pada luka.',
@@ -132,7 +132,7 @@ const diseaseGuidesMs = <DiseaseGuide>[
     confusedWith: {
       'bacterial_leaf_blight': 'Daun yang baru dipotong dan dicelup dalam air '
           'jernih mengeluarkan aliran seperti susu.',
-      'rice_blast': 'Tanda lebih panjang, tirus di kedua hujung.',
+      'rice_blast': 'Tanda lebih panjang, tirus di kedua-dua hujung.',
     },
     source: 'RRDI Sri Lanka, Plantix, IRRI',
   ),

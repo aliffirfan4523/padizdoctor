@@ -1,7 +1,6 @@
 import 'core/l10n/tr.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
-import 'package:padizdoctor/l10n/app_localizations.dart';
 import 'package:padizdoctor/features/auth/screens/choose_screen.dart';
 import 'package:padizdoctor/features/auth/screens/signin_screen.dart';
 import 'package:padizdoctor/features/auth/screens/signup_screen.dart';
@@ -32,7 +31,6 @@ class MyApp extends StatelessWidget {
           restorationScopeId: 'app',
           debugShowCheckedModeBanner: false,
           localizationsDelegates: const [
-            AppLocalizations.delegate,
             GlobalMaterialLocalizations.delegate,
             GlobalWidgetsLocalizations.delegate,
             GlobalCupertinoLocalizations.delegate,
@@ -42,8 +40,7 @@ class MyApp extends StatelessWidget {
           // Constant widgets would keep the old words without this.
           builder: (context, child) =>
               Retranslate(settingsController.language, child: child!),
-          onGenerateTitle: (BuildContext context) =>
-              AppLocalizations.of(context)!.appTitle,
+          title: 'PadizDoctor',
           theme: Look.theme(Brightness.light),
           darkTheme: Look.theme(Brightness.dark),
           themeMode: settingsController.themeMode,
