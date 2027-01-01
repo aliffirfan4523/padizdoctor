@@ -16,6 +16,7 @@ import '../../guide/screens/disease_guide.dart';
 import '../../report/send_scan_screen.dart';
 import '../services/my_history_service.dart';
 import '../widgets/ai_description.dart';
+import '../widgets/scan_record.dart';
 import '../../../core/widgets/status_bar_cover.dart';
 
 class AnalysisResultsScreen extends StatefulWidget {
@@ -46,8 +47,16 @@ class _AnalysisResultsScreenState extends State<AnalysisResultsScreen> {
     cachedRecordData: widget.cachedRecordData,
   ).then(ScanResult.fromData);
 
-  void _send(ScanResult scan) => Navigator.push(context,
-      MaterialPageRoute<void>(builder: (_) => SendScanScreen(scan: scan)));
+  Future<void> _send(ScanResult scan) async {
+    // The field may have been chosen since this screen was opened.
+    final latest = isCloudImage(scan.photo)
+        ? scan
+        : ScanResult.fromData(
+            await fetchFullAnalysisData(widget.recordId, widget.imageId));
+    if (!mounted) return;
+    await Navigator.push(context,
+        MaterialPageRoute<void>(builder: (_) => SendScanScreen(scan: latest)));
+  }
 
   Future<void> _delete() async {
     if (!await confirmDelete(context) || !mounted) return;
@@ -84,6 +93,11 @@ class _AnalysisResultsScreenState extends State<AnalysisResultsScreen> {
             scan: scan,
             onShare: () => _send(scan),
             onDelete: _delete,
+            // Older scans kept in the cloud can't be filed or followed up.
+            record: isCloudImage(scan.photo)
+                ? null
+                : ScanRecordSection(
+                    userId: widget.userId, scanId: widget.recordId),
           );
         },
       );
@@ -208,11 +222,13 @@ class ResultView extends StatefulWidget {
   final ScanResult scan;
   final VoidCallback onShare;
   final VoidCallback onDelete;
+  final Widget? record;
   const ResultView(
       {super.key,
       required this.scan,
       required this.onShare,
-      required this.onDelete});
+      required this.onDelete,
+      this.record});
 
   @override
   State<ResultView> createState() => _ResultViewState();
@@ -242,15 +258,15 @@ class _ResultViewState extends State<ResultView> {
     final look = Look.of(context);
     final found = scan.diseases;
     final image = scanImageProvider(scan.photo);
-    final marks =
-        scan.marks.length == 1
-            ? tr('1 mark')
-            : tr('{n} marks', {'n': scan.marks.length});
+    final marks = scan.marks.length == 1
+        ? tr('1 mark')
+        : tr('{n} marks', {'n': scan.marks.length});
     return AnnotatedRegion<SystemUiOverlayStyle>(
       value: SystemUiOverlayStyle.light,
       child: Scaffold(
         backgroundColor: look.panel,
-        body: StatusBarCover(child: LayoutBuilder(
+        body: StatusBarCover(
+            child: LayoutBuilder(
           builder: (context, screen) => SingleChildScrollView(
             child: ConstrainedBox(
               constraints: BoxConstraints(minHeight: screen.maxHeight),
@@ -263,7 +279,8 @@ class _ResultViewState extends State<ResultView> {
                     labelOf: _label,
                     semanticLabel: found.isEmpty
                         ? tr('Scanned photo')
-                        : tr('Scanned photo with {marks} boxed', {'marks': marks}),
+                        : tr('Scanned photo with {marks} boxed',
+                            {'marks': marks}),
                     onTap: () => Navigator.push(
                         context,
                         MaterialPageRoute(
@@ -273,13 +290,13 @@ class _ResultViewState extends State<ResultView> {
                                 labelOf: _label))),
                     children: [
                       PhotoTopBar(
-                        leading: PhotoButton(Icons.arrow_back_rounded, tr('Back'),
-                            () => Navigator.pop(context)),
+                        leading: PhotoButton(Icons.arrow_back_rounded,
+                            tr('Back'), () => Navigator.pop(context)),
                         actions: [
                           PhotoButton(
                               Icons.share_rounded, tr('Share'), widget.onShare),
-                          PhotoButton(Icons.delete_outline_rounded, tr('Delete'),
-                              widget.onDelete),
+                          PhotoButton(Icons.delete_outline_rounded,
+                              tr('Delete'), widget.onDelete),
                         ],
                       ),
                     ],
@@ -314,14 +331,15 @@ class _ResultViewState extends State<ResultView> {
 
   List<Widget> _nothingFound(Look look) => [
         Row(children: [
-          Expanded(child: Text(tr('No disease detected'), style: look.title(28))),
+          Expanded(
+              child: Text(tr('No disease detected'), style: look.title(28))),
           const SizedBox(width: 12),
           const IconDisc(Icons.check_circle_rounded, size: 56),
         ]),
         const SizedBox(height: 16),
         Text(
             tr('None of the 4 diseases this app knows were found. The leaf may '
-            'still have another problem, such as pests or lack of nutrients.'),
+                'still have another problem, such as pests or lack of nutrients.'),
             style: look.bodyText),
         const SizedBox(height: 16),
         if (scan.time case final time?)
@@ -336,6 +354,7 @@ class _ResultViewState extends State<ResultView> {
                       : 'Saved on this phone, {time}.',
                   {'time': scanTimeInText(time)})),
         ..._place(look),
+        if (widget.record case final record?) record,
         const SizedBox(height: 24),
         BigButton(tr('Send to an agriculture officer'),
             icon: Icons.send_rounded,
@@ -381,7 +400,8 @@ class _ResultViewState extends State<ResultView> {
           _MatchRing(disease.match),
         ])
       else ...[
-        Text(tr('{n} diseases found', {'n': found.length}), style: look.title(30)),
+        Text(tr('{n} diseases found', {'n': found.length}),
+            style: look.title(30)),
         const SizedBox(height: 4),
         Text(tr('Their marks can look alike, so check each one.'),
             style: look.bodyText.copyWith(color: look.muted)),
@@ -405,6 +425,7 @@ class _ResultViewState extends State<ResultView> {
           ),
       ],
       ..._place(look),
+      if (widget.record case final record?) record,
       const SizedBox(height: 20),
       Wrap(spacing: 8, runSpacing: 8, children: [
         PillTab(tr('What to do'),
@@ -418,7 +439,10 @@ class _ResultViewState extends State<ResultView> {
       const SizedBox(height: 20),
       if (guide != null) AiDescription(guide, photo: scanImageProvider(scan.photo)),
       if (_symptoms)
-        Text(disease.symptoms.isEmpty ? tr('No symptoms saved.') : disease.symptoms,
+        Text(
+            disease.symptoms.isEmpty
+                ? tr('No symptoms saved.')
+                : disease.symptoms,
             style: look.bodyText)
       else ...[
         if (disease.organic.isNotEmpty)
@@ -440,8 +464,9 @@ class _ResultViewState extends State<ResultView> {
           const SizedBox(width: 12),
           Expanded(
             child: Text(
-                tr('This result can be wrong. Ask an agriculture officer before '
-                'you use any chemical.'),
+                tr(
+                    'This result can be wrong. Ask an agriculture officer before '
+                    'you use any chemical.'),
                 style: look.small().copyWith(
                     color: look.warnText,
                     fontWeight: FontWeight.w500,

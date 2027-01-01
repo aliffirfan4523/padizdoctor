@@ -27,7 +27,10 @@ import 'scan_tips.dart';
 enum CameraHint { none, steady, ready }
 
 class GalleryPicker extends StatefulWidget {
-  const GalleryPicker({super.key});
+  const GalleryPicker({super.key, this.followUpOf});
+
+  /// The id of the scan this one checks again.
+  final String? followUpOf;
 
   @override
   State<GalleryPicker> createState() => _GalleryPickerState();
@@ -191,6 +194,7 @@ class _GalleryPickerState extends State<GalleryPicker>
         context,
         MaterialPageRoute(
           builder: (_) => ReviewCapturePage(
+            followUpOf: widget.followUpOf,
             photo: PlatformFile(
                 name: p.basename(photo.path),
                 path: photo.path,

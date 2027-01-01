@@ -34,7 +34,8 @@ dependencies:
   photo_manager: ^3.3.0
   rxdart: ^0.28.0
   image_size_getter: ^2.4.1
-  image: ^4.1.3
+  # 4.11 calls code that the archive version resolved here does not have.
+  image: ">=4.1.3 <4.11.0"
   firebase_storage: ^13.3.0
   geolocator: ^13.0.2
   flutter_map: ^7.0.2
@@ -47,6 +48,9 @@ dependencies:
   # Pinned: later releases need Flutter 3.47, which this project cannot build with yet.
   flutter_edge_ai: 2.9.0
   flutter_edge_ai_litertlm: 1.24.0
+  # Newer releases need a newer Android build than this project uses.
+  flutter_local_notifications: ^19.5.0
+  timezone: ^0.10.0
 
 dev_dependencies:
   flutter_test:

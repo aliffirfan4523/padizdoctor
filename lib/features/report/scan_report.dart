@@ -1,6 +1,8 @@
 import 'package:intl/intl.dart';
 
 import '../../core/l10n/tr.dart';
+import '../../core/utils/crop_stage.dart';
+import '../../model/field.dart';
 import '../../model/model.dart';
 import '../user/screens/detection_analysis_result.dart';
 
@@ -11,6 +13,9 @@ class ScanReport {
   final String? place;
   final double? latitude, longitude;
   final String sender, note;
+
+  /// The field the scan was filed under, if any.
+  final Field? field;
   final List<FoundDisease> diseases;
   final List<BoundingBoxes> marks;
 
@@ -21,6 +26,7 @@ class ScanReport {
     this.longitude,
     this.sender = '',
     this.note = '',
+    this.field,
     this.diseases = const [],
     this.marks = const [],
   });
@@ -35,6 +41,9 @@ class ScanReport {
       longitude: withPlace ? (record['longitude'] as num?)?.toDouble() : null,
       sender: sender.trim(),
       note: note.trim(),
+      field: scan.data['field'] == null
+          ? null
+          : Field.fromJson(scan.data['field'] as Map<String, dynamic>),
       diseases: scan.diseases,
       marks: scan.marks,
     );
@@ -57,6 +66,14 @@ class ScanReport {
   List<(String, String)> get facts => [
         (tr('Scanned on'), date),
         if (sender.isNotEmpty) (tr('Sent by'), sender),
+        if (field case final field?) ...[
+          (tr('Field'), field.name),
+          if (field.sown case final sown?)
+            (tr('Sowing date'), DateFormat('d MMM yyyy').format(sown)),
+          if (time case final time?)
+            if (cropDay(field.sown, time) case final day?)
+              (tr('Crop age'), tr('Day {n}', {'n': day})),
+        ],
         if (place case final place?) (tr('Place'), place),
         if (coordinates case final at?) (tr('GPS'), at),
         if (note.isNotEmpty) (tr('Note'), note),
@@ -76,6 +93,7 @@ class ScanReport {
         tr('Padi leaf scan from PadizDoctor'),
         '${tr('Result')}: ${diseases.isEmpty ? result : diseases.map((d) => '${d.name} (${d.match}%)').join(', ')}',
         '${tr('Scanned on')}: $date',
+        if (field case final field?) '${tr('Field')}: ${field.name}',
         if (sender.isNotEmpty) '${tr('Sent by')}: $sender',
         if (place case final place?) '${tr('Place')}: $place',
         if (mapLink case final link?) '${tr('Map')}: $link',
