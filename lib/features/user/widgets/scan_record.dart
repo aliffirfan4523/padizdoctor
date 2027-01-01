@@ -134,19 +134,20 @@ class _ScanRecordSectionState extends State<ScanRecordSection> {
           if (later != null)
             compare(scan, later)
           else ...[
-            if (due == null)
+            if (due == null) ...[
+              Text(tr('Remind me in'), style: look.small()),
+              const SizedBox(height: 6),
               Wrap(
                 spacing: 8,
                 runSpacing: 8,
                 crossAxisAlignment: WrapCrossAlignment.center,
                 children: [
-                  Text(tr('Remind me in'), style: look.small()),
                   for (final days in const [3, 5, 7])
                     PillTab(tr('{n} days', {'n': days}),
                         onTap: () => _remind(days, field)),
                 ],
-              )
-            else
+              ),
+            ] else
               Wrap(
                 spacing: 8,
                 runSpacing: 8,

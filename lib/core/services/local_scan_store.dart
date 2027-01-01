@@ -156,12 +156,12 @@ class LocalScanStore {
 
   /// Runs changes one after another, so that none overwrites another.
   Future<T> _inTurn<T>(Future<T> Function() change) {
-    final result = _queue.then((_) => change());
+    final result = _queue?.then((_) => change()) ?? change();
     _queue = result.then((_) {}, onError: (_) {});
     return result;
   }
 
-  Future<void> _queue = Future.value();
+  Future<void>? _queue;
 
   /// The user's scans and fields now, and again after every change.
   Stream<FarmRecords> watchRecords(String userId) => watch(userId)
