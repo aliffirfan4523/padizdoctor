@@ -15,7 +15,7 @@ String descriptionPrompt(DiseaseGuide guide) {
       ? '''
 Nota: $notes Perkara yang menyebarkan atau menggalakkannya: $spread
 
-Padi seorang petani dijangkiti ${guide.name}. Terangkan kepada petani itu dengan ayat anda sendiri yang mudah, dalam Bahasa Melayu Malaysia, dalam 2 perenggan pendek: dahulu apa yang berlaku pada pokok, kemudian mengapa ia berlaku. Panggil petani itu "anda". Guna nota ini sahaja dan jangan tambah sebab lain. Jangan beri nasihat dan jangan sebut bahan kimia atau semburan. Tanpa salam, tanpa senarai, tanpa tajuk.
+Padi seorang petani dijangkiti ${guide.name}. Terangkan kepada petani itu dengan ayat anda sendiri yang mudah, dalam Bahasa Melayu Malaysia, dalam 2 perenggan pendek: mula-mula apa yang berlaku pada pokok, kemudian mengapa ia berlaku. Panggil petani itu "anda". Guna nota ini sahaja dan jangan tambah sebab lain. Jangan beri nasihat dan jangan sebut bahan kimia atau semburan. Tanpa salam, tanpa senarai, tanpa tajuk.
 '''
       : '''
 Notes: $notes Things that spread it or help it grow: $spread

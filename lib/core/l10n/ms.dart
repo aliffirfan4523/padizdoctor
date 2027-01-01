@@ -46,7 +46,7 @@ const ms = <String, String>{
   'Check that the marks are clear, then find the disease.':
       'Pastikan tanda jelas, kemudian cari penyakitnya.',
   'Edit': 'Sunting',
-  'Reset': 'Set semula',
+  'Reset': 'Tetapkan semula',
   'Change': 'Tukar',
   'Find disease': 'Cari penyakit',
   'Looking for disease': 'Sedang mencari penyakit',
@@ -418,7 +418,7 @@ const ms = <String, String>{
       'Kata laluan terlalu lemah. Guna sekurang-kurangnya 6 aksara.',
   'Failed to link account.': 'Akaun gagal dipautkan.',
   'No account found with that email.': 'Tiada akaun dengan e-mel itu.',
-  'Failed to send reset email.': 'E-mel set semula gagal dihantar.',
+  'Failed to send reset email.': 'E-mel tetapan semula gagal dihantar.',
   'No internet. Signing in needs it once. You can use the app as a guest.':
       'Tiada internet. Log masuk memerlukannya sekali. Anda boleh guna aplikasi sebagai tetamu.',
   // Fields, reminders and comparing scans.
@@ -461,7 +461,7 @@ const ms = <String, String>{
   'Enter a name.': 'Masukkan nama.',
   'Add the sowing date': 'Tambah tarikh semai',
   'The day the seed was sown, also for transplanted padi':
-      'Hari benih disemai, termasuk bagi padi yang diubah tanam',
+      'Hari benih disemai, termasuk bagi padi yang dicedung',
   'Save field': 'Simpan petak',
   'Which field is this?': 'Petak yang mana?',
   'No field': 'Tiada petak',

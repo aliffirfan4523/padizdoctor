@@ -15,7 +15,7 @@ const diseaseGuidesMs = <DiseaseGuide>[
       'Membesar menjadi tanda panjang dan tirus dengan tengah pucat dan tepi '
           'perang.',
       'Tanda boleh bercantum dan mengeringkan seluruh daun.',
-      'Ia juga boleh menyerang tangkai pada tangkai padi. Biji padi menjadi '
+      'Ia juga boleh menyerang pangkal tangkai padi. Biji padi menjadi '
           'hampa atau pecah.',
     ],
     spread: [
@@ -65,7 +65,7 @@ const diseaseGuidesMs = <DiseaseGuide>[
     ],
     chemical: 'Rawatan benih atau semburan berdaftar boleh digunakan apabila '
         'serangan tinggi. Ikut label dan nasihat setempat.',
-    confusedWith: {'rice_blast': 'Tanda lebih panjang, tirus di kedua hujung.'},
+    confusedWith: {'rice_blast': 'Tanda lebih panjang, tirus di kedua-dua hujung.'},
     source: 'CABI Plantwise, IRRI, EPPO',
   ),
   DiseaseGuide(
@@ -132,7 +132,7 @@ const diseaseGuidesMs = <DiseaseGuide>[
     confusedWith: {
       'bacterial_leaf_blight': 'Daun yang baru dipotong dan dicelup dalam air '
           'jernih mengeluarkan aliran seperti susu.',
-      'rice_blast': 'Tanda lebih panjang, tirus di kedua hujung.',
+      'rice_blast': 'Tanda lebih panjang, tirus di kedua-dua hujung.',
     },
     source: 'RRDI Sri Lanka, Plantix, IRRI',
   ),

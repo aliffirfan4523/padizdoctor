@@ -50,7 +50,7 @@ const padiPagesMs = <String, (String, String, List<String>)>{
         'dari sawah ke sawah. Jaring sapu sesuai untuk petak kecil. Jika anda '
         'jumpa lebih kurang 10 ekor dalam 20 rumpun, tanya pejabat pertanian '
         'tentang rawatan.',
-    ['kesing', 'pianggang', 'cenangau', 'kutu busuk', 'biji hampa'],
+    ['kesing', 'pianggang', 'cenangau', 'biji hampa'],
   ),
   'leaf_folder': (
     'Ulat gulung daun',
@@ -131,7 +131,7 @@ const padiPagesMs = <String, (String, String, List<String>)>{
     ['jalur daun', 'jalur antara urat'],
   ),
   'false_smut': (
-    'Bertih (smut palsu)',
+    'Penyakit bertih',
     'Penyakit kulat yang mengubah sesetengah biji padi menjadi bebola seperti '
         'baldu, lebih dua kali ganda saiz biji padi, mula-mula jingga dan '
         'kemudian hitam kehijauan. Biasanya hanya beberapa biji pada '
@@ -254,7 +254,7 @@ const padiPagesMs = <String, (String, String, List<String>)>{
   'growth_stages': (
     'Peringkat tumbesaran dan musim',
     'Padi membesar dalam tiga fasa. Vegetatif: percambahan, anak benih dan '
-        'beranak (penapakan); tempohnya bergantung pada varieti. Pembiakan: kira-kira 35 '
+        'beranak (pengeluaran anak); tempohnya bergantung pada varieti. Pembiakan: kira-kira 35 '
         'hari, dari pembentukan bulir hingga bunting, terbit dan berbunga. '
         'Pemasakan: kira-kira 30 hari, dari peringkat biji susu hingga '
         'biji masak.\n\n'
@@ -264,7 +264,7 @@ const padiPagesMs = <String, (String, String, List<String>)>{
     [
       'peringkat',
       'beranak',
-      'penapakan',
+      'pengeluaran anak',
       'bunting',
       'berbunga',
       'pemasakan',
