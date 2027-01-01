@@ -429,7 +429,7 @@ const ms = <String, String>{
   'Leaf disease can still be slowed now. Go easy on extra nitrogen and check again in a few days.':
       'Penyakit daun masih boleh diperlahankan sekarang. Jangan berlebihan menambah nitrogen dan periksa semula dalam beberapa hari.',
   'Disease now can cut the grain you get. Also look at the stalk just under the grain head, and ask your agriculture officer early.':
-      'Penyakit pada masa ini boleh mengurangkan hasil padi. Periksa juga tangkai di bawah bulir, dan rujuk pegawai pertanian dengan segera.',
+      'Penyakit pada masa ini boleh mengurangkan hasil padi. Periksa juga pangkal tangkai padi, dan rujuk pegawai pertanian dengan segera.',
   'Harvest is near. Before any spray, read on the label how many days to wait before harvest.':
       'Masa menuai sudah hampir. Sebelum menyembur, baca pada label berapa hari perlu ditunggu sebelum menuai.',
   'If you have sown this field again, change its sowing date.':
@@ -496,13 +496,13 @@ const ms = <String, String>{
   'Before': 'Sebelum',
   'After': 'Selepas',
   'Tap a photo to zoom in. The number of marks also depends on how close the photo was taken, so compare the photos too.':
-      'Ketik gambar untuk zum. Bilangan tanda juga bergantung pada jarak gambar diambil, jadi bandingkan gambarnya juga.',
+      'Tekan gambar untuk besarkan. Bilangan tanda juga bergantung pada jarak gambar diambil, jadi bandingkan gambarnya juga.',
   'photo': 'gambar',
   'Scans and crop age for each plot': 'Imbasan dan umur padi bagi setiap petak',
   'Sowing date': 'Tarikh semai',
   'Crop age': 'Umur padi',
   'AI explanation':
-      'Penjelasan AI',
+      'Penerangan AI',
   'This disease in plain words':
       'Penyakit ini dalam bahasa mudah',
   'AI model':

@@ -17,7 +17,7 @@ const padiPagesMs = <String, (String, String, List<String>)>{
         'pepatung memakannya. Menyembur racun serangga spektrum luas membunuh '
         'musuh semula jadi ini dan boleh memburukkan serangan, jadi tanya '
         'pejabat pertanian sebelum menyembur.',
-    ['bena', 'bena perang', 'hangus', 'wereng'],
+    ['bena', 'bena perang', 'hangus'],
   ),
   'stem_borer': (
     'Ulat pengorek batang',
@@ -41,19 +41,19 @@ const padiPagesMs = <String, (String, String, List<String>)>{
   ),
   'rice_seed_bug': (
     'Kesing (pianggang)',
-    'Kutu panjang dan halus berwarna perang, kira-kira 15 mm, yang berbau '
-        'busuk apabila diganggu. Dari peringkat berbunga hingga bijirin '
-        'lembut, ia menghisap bijirin yang menjadi kecil, kecut, berubah warna '
+    'Serangga panjang dan halus berwarna perang, kira-kira 15 mm, yang berbau '
+        'busuk apabila diganggu. Dari peringkat berbunga hingga biji '
+        'masih lembut, ia menghisap biji padi yang menjadi kecil, kecut, berubah warna '
         'atau hampa. Periksa pada awal pagi atau lewat petang.\n\n'
         'Apa yang membantu: bersihkan rumpai di dalam dan sekitar sawah sebelum '
         'menanam, dan tanam serentak dengan jiran supaya kesing tidak berpindah '
         'dari sawah ke sawah. Jaring sapu sesuai untuk petak kecil. Jika anda '
         'jumpa lebih kurang 10 ekor dalam 20 rumpun, tanya pejabat pertanian '
         'tentang rawatan.',
-    ['kesing', 'pianggang', 'cenangau', 'kutu busuk', 'bijirin hampa'],
+    ['kesing', 'pianggang', 'cenangau', 'kutu busuk', 'biji hampa'],
   ),
   'leaf_folder': (
-    'Ulat lipat daun',
+    'Ulat gulung daun',
     'Ulat hijau yang melekatkan tepi daun dengan benang sutera dan makan di '
         'dalam gulungan. Ia meninggalkan jalur keputihan, dan sawah yang teruk '
         'diserang boleh kelihatan seperti hangus.\n\n'
@@ -65,7 +65,7 @@ const padiPagesMs = <String, (String, String, List<String>)>{
   ),
   'golden_apple_snail': (
     'Siput gondang emas',
-    'Siput besar dengan gugusan telur merah jambu terang di atas paras air. Ia '
+    'Siput besar dengan kelompok telur merah jambu terang di atas paras air. Ia '
         'memotong anak benih muda betul-betul di atas tanah. Sawah tabur terus '
         'paling terjejas.\n\n'
         'Apa yang membantu: rendahkan air kepada 1 atau 2 cm semasa pokok masih '
@@ -80,7 +80,7 @@ const padiPagesMs = <String, (String, String, List<String>)>{
   'rats': (
     'Tikus',
     'Tikus makan pada waktu malam. Tandanya ialah anak padi dipotong serong '
-        'dekat pangkal, anak benih hilang, bijirin dikunyah, serta lubang dan '
+        'dekat pangkal, anak benih hilang, biji padi dimakan, serta lubang dan '
         'laluan di batas.\n\n'
         'Apa yang membantu: bekerjasama dengan jiran, tanam dalam tempoh 2 '
         'minggu antara satu sama lain, dan mula memerangkap sebelum tikus '
@@ -131,21 +131,21 @@ const padiPagesMs = <String, (String, String, List<String>)>{
     ['jalur daun', 'jalur antara urat'],
   ),
   'false_smut': (
-    'Smut palsu',
-    'Penyakit kulat yang mengubah sesetengah bijirin menjadi bebola seperti '
-        'baldu, lebih dua kali ganda saiz bijirin, mula-mula jingga dan '
-        'kemudian hitam kehijauan. Biasanya hanya beberapa bijirin pada '
+    'Bertih (smut palsu)',
+    'Penyakit kulat yang mengubah sesetengah biji padi menjadi bebola seperti '
+        'baldu, lebih dua kali ganda saiz biji padi, mula-mula jingga dan '
+        'kemudian hitam kehijauan. Biasanya hanya beberapa biji pada '
         'setangkai terkena. Cuaca panas, lembap dan mendung semasa berbunga '
         'menggalakkannya.\n\n'
         'Apa yang membantu: guna benih sah, buang bebola awal sebelum ia '
         'melepaskan spora, gunakan nitrogen secara sederhana, dan selepas '
         'menuai buang atau bajak jerami dan tunggul.',
-    ['smut', 'bebola pada bijirin', 'bebola jingga', 'bebola hitam'],
+    ['bertih', 'smut', 'bebola pada biji', 'bebola jingga', 'bebola hitam'],
   ),
   'stem_rot': (
     'Reput batang',
     'Penyakit kulat yang bermula sebagai tompok hitam pada seludang daun dekat '
-        'air, kemudian mereputkan batang. Pokok rebah dan bijirin berkapur atau '
+        'air, kemudian mereputkan batang. Pokok rebah dan biji padi berkapur atau '
         'hampa. Terlalu banyak nitrogen dan terlalu sedikit kalium '
         'memburukkannya.\n\n'
         'Apa yang membantu: seimbangkan nitrogen dan kalium, keringkan sawah '
@@ -158,7 +158,7 @@ const padiPagesMs = <String, (String, String, List<String>)>{
         'sedikit. Terlalu banyak: lebih banyak perosak dan penyakit.\n\n'
         'Beri nitrogen secara berperingkat, bukan sekali gus. Carta warna daun '
         'membantu anda membuat keputusan: dari kira-kira 14 hari selepas '
-        'mencedung hingga selepas pembentukan tangkai, setiap 7 hingga 10 hari, '
+        'mencedung hingga selepas pembentukan bulir, setiap 7 hingga 10 hari, '
         'letakkan daun termuda yang terbuka penuh daripada 10 pokok pada carta, '
         'di bawah bayang badan anda. Jika purata warnanya lebih pucat daripada '
         'paras yang disyorkan untuk varieti anda, beri baja tambahan. Pejabat '
@@ -254,16 +254,17 @@ const padiPagesMs = <String, (String, String, List<String>)>{
   'growth_stages': (
     'Peringkat tumbesaran dan musim',
     'Padi membesar dalam tiga fasa. Vegetatif: percambahan, anak benih dan '
-        'beranak; tempohnya bergantung pada varieti. Pembiakan: kira-kira 35 '
-        'hari, dari pembentukan tangkai hingga bunting, terbit dan berbunga. '
-        'Pemasakan: kira-kira 30 hari, dari bijirin susu hingga bijirin '
-        'masak.\n\n'
+        'beranak (penapakan); tempohnya bergantung pada varieti. Pembiakan: kira-kira 35 '
+        'hari, dari pembentukan bulir hingga bunting, terbit dan berbunga. '
+        'Pemasakan: kira-kira 30 hari, dari peringkat biji susu hingga '
+        'biji masak.\n\n'
         'Malaysia mempunyai dua musim setahun: musim utama, kira-kira Ogos '
         'hingga Februari, dan luar musim, kira-kira Mac hingga Julai, yang '
         'memerlukan pengairan. Tarikh berbeza mengikut kawasan.',
     [
       'peringkat',
       'beranak',
+      'penapakan',
       'bunting',
       'berbunga',
       'pemasakan',
@@ -288,8 +289,8 @@ const padiPagesMs = <String, (String, String, List<String>)>{
   ),
   'harvest': (
     'Bila hendak menuai',
-    'Tuai apabila 80 hingga 85% bijirin berwarna jerami, biasanya kira-kira 30 '
-        'hari selepas berbunga, pada kelembapan bijirin 20 hingga 25%. Bijirin '
+    'Tuai apabila 80 hingga 85% biji padi berwarna jerami, biasanya kira-kira 30 '
+        'hari selepas berbunga, pada kelembapan biji 20 hingga 25%. Biji '
         'di bahagian bawah tangkai hendaklah keras.\n\n'
         'Lerai dalam masa 24 jam dan jangan biarkan padi yang dipotong dalam '
         'timbunan besar.',

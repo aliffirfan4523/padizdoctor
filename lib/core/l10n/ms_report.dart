@@ -35,7 +35,7 @@ const msReport = <String, String>{
   'Summary': 'Ringkasan',
   'With disease': 'Berpenyakit',
   'Disease': 'Penyakit',
-  'Share of scans': 'Bahagian imbasan',
+  'Share of scans': 'Peratus imbasan',
   'Date': 'Tarikh',
   'Match': 'Padanan',
   'Scan {i}': 'Imbasan {i}',
