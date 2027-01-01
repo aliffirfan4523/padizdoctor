@@ -1,3 +1,4 @@
+import '../../../core/l10n/tr.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
@@ -67,20 +68,20 @@ class HomeView extends StatelessWidget {
               child: Column(children: [
                 LinkRow(
                   icon: Icons.menu_book_rounded,
-                  title: 'Disease guide',
-                  subtitle: '4 diseases and their treatment',
+                  title: tr('Disease guide'),
+                  subtitle: tr('4 diseases and their treatment'),
                   onTap: () => openGuide(context),
                 ),
                 const SizedBox(height: 10),
                 LinkRow(
                   icon: Icons.forum_rounded,
-                  title: 'Ask about padi',
-                  subtitle: 'Pests, fertiliser, water and more',
+                  title: tr('Ask about padi'),
+                  subtitle: tr('Pests, fertiliser, water and more'),
                   onTap: () => openAsk(context),
                 ),
                 const SizedBox(height: 10),
                 Row(children: [
-                  Expanded(child: Text('Recent scans', style: look.section)),
+                  Expanded(child: Text(tr('Recent scans'), style: look.section)),
                   TextButton(
                     onPressed: onSeeAll,
                     style: TextButton.styleFrom(
@@ -92,7 +93,7 @@ class HomeView extends StatelessWidget {
                           fontSize: 15,
                           fontWeight: FontWeight.w600),
                     ),
-                    child: const Text('See all'),
+                    child: Text(tr('See all')),
                   ),
                 ]),
               ]),
@@ -106,16 +107,16 @@ class HomeView extends StatelessWidget {
               stream: scans,
               builder: (context, snapshot) {
                 if (snapshot.hasError) {
-                  return const _Note('Could not load your scans.');
+                  return _Note(tr('Could not load your scans.'));
                 }
                 if (!snapshot.hasData) return const SizedBox(height: 210);
                 final list = snapshot.data!.take(10).toList();
                 if (list.isEmpty) {
                   return Column(children: [
-                    const _Note('No scans yet. Your results will show here.'),
+                    _Note(tr('No scans yet. Your results will show here.')),
                     Padding(
                       padding: const EdgeInsets.symmetric(horizontal: 22),
-                      child: BigButton('Scan your first leaf',
+                      child: BigButton(tr('Scan your first leaf'),
                           icon: Icons.center_focus_strong_rounded,
                           onTap: () => startScan(context)),
                     ),
@@ -205,11 +206,11 @@ class HomeView extends StatelessWidget {
                       decoration: BoxDecoration(
                           color: Colors.black45,
                           borderRadius: BorderRadius.circular(16)),
-                      child: const Row(children: [
+                      child: Row(children: [
                         Icon(Icons.wifi_off_rounded,
                             size: 16, color: Colors.white),
                         SizedBox(width: 6),
-                        Text('Works offline',
+                        Text(tr('Works offline'),
                             style: TextStyle(
                                 fontFamily: Look.font,
                                 fontSize: 13,
@@ -224,7 +225,7 @@ class HomeView extends StatelessWidget {
                 Text(person.isEmpty ? hello : '$hello, $person',
                     style: look.small().copyWith(
                         color: Colors.white, fontWeight: FontWeight.w500)),
-                Text('Check your padi leaf in one photo',
+                Text(tr('Check your padi leaf in one photo'),
                     style: look.title(31).copyWith(color: Colors.white)),
               ],
             ),

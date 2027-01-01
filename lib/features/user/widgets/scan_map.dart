@@ -1,3 +1,4 @@
+import '../../../core/l10n/tr.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:latlong2/latlong.dart';
@@ -79,7 +80,7 @@ class ScanMap extends StatelessWidget {
             decoration: BoxDecoration(
                 color: look.panel, borderRadius: BorderRadius.circular(12)),
             child: Text(
-                'Streets show only with internet. © OpenStreetMap contributors',
+                tr('Streets show only with internet. © OpenStreetMap contributors'),
                 style: look.small(12).copyWith(color: look.text)),
           ),
         ),

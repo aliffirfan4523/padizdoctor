@@ -1,3 +1,4 @@
+import '../../../core/l10n/tr.dart';
 import 'package:flutter/material.dart';
 
 import '../../../core/theme/look.dart';
@@ -30,18 +31,18 @@ class _MyHistoryState extends State<MyHistory> {
 
 /// The heading a scan made at [time] is listed under.
 String historyGroup(DateTime? time, {DateTime? now}) {
-  if (time == null) return 'Older';
+  if (time == null) return tr('Older');
   now ??= DateTime.now();
   final days = DateTime.utc(now.year, now.month, now.day)
       .difference(DateTime.utc(time.year, time.month, time.day))
       .inDays;
   return days <= 0
-      ? 'Today'
+      ? tr('Today')
       : days < 7
-          ? 'Last 7 days'
+          ? tr('Last 7 days')
           : days < 30
-              ? 'Last 30 days'
-              : 'Older';
+              ? tr('Last 30 days')
+              : tr('Older');
 }
 
 enum _Filter { all, diseased, clear }
@@ -83,7 +84,7 @@ class _HistoryViewState extends State<HistoryView> {
       debugPrint('Deleting failed: $e');
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(content: Text('Not all scans could be deleted.')));
+            SnackBar(content: Text(tr('Not all scans could be deleted.'))));
       }
     }
     if (mounted) {
@@ -130,7 +131,7 @@ class _HistoryViewState extends State<HistoryView> {
           padding: const EdgeInsets.only(bottom: 44),
           children: [
             if (selected == null)
-              TabHeader('History',
+              TabHeader(tr('History'),
                   action: shown.isEmpty
                       ? null
                       : FilledButton(
@@ -143,17 +144,17 @@ class _HistoryViewState extends State<HistoryView> {
                                   fontFamily: Look.font,
                                   fontSize: 15,
                                   fontWeight: FontWeight.w700)),
-                          child: const Text('Select'),
+                          child: Text(tr('Select')),
                         )),
             if (failed)
-              _message(context, 'Could not load your scans.')
+              _message(context, tr('Could not load your scans.'))
             else if (empty)
               EmptyState(
                 icon: Icons.history_rounded,
-                title: 'No scans yet',
+                title: tr('No scans yet'),
                 text:
-                    'Every leaf you scan is saved here, with its photo and result.',
-                button: 'Scan your first leaf',
+                    tr('Every leaf you scan is saved here, with its photo and result.'),
+                button: tr('Scan your first leaf'),
                 buttonIcon: Icons.center_focus_strong_rounded,
                 onTap: () => startScan(context),
               )
@@ -166,7 +167,7 @@ class _HistoryViewState extends State<HistoryView> {
                     textInputAction: TextInputAction.search,
                     style: look.bodyText.copyWith(color: look.text),
                     decoration: InputDecoration(
-                      hintText: 'Search a disease',
+                      hintText: tr('Search a disease'),
                       hintStyle: look.bodyText.copyWith(color: look.muted),
                       prefixIcon: Icon(Icons.search_rounded, color: look.muted),
                       filled: true,
@@ -181,10 +182,10 @@ class _HistoryViewState extends State<HistoryView> {
                 Padding(
                   padding: const EdgeInsets.symmetric(horizontal: 22),
                   child: Wrap(spacing: 8, runSpacing: 8, children: [
-                    for (final (filter, label) in const [
-                      (_Filter.all, 'All'),
-                      (_Filter.diseased, 'Diseased'),
-                      (_Filter.clear, 'Clear'),
+                    for (final (filter, label) in [
+                      (_Filter.all, tr('All')),
+                      (_Filter.diseased, tr('Diseased')),
+                      (_Filter.clear, tr('Clear')),
                     ])
                       PillTab(label,
                           selected: _filter == filter,
@@ -193,7 +194,7 @@ class _HistoryViewState extends State<HistoryView> {
                 ),
               ],
               if (shown.isEmpty)
-                _message(context, 'No scans match.')
+                _message(context, tr('No scans match.'))
               else
                 ..._groups(context, shown),
             ],
@@ -205,7 +206,9 @@ class _HistoryViewState extends State<HistoryView> {
           decoration:
               BoxDecoration(border: Border(top: BorderSide(color: look.line))),
           padding: const EdgeInsets.fromLTRB(22, 12, 22, 34),
-          child: BigButton(_deleting ? 'Deleting…' : 'Delete ${picked.length}',
+          child: BigButton(_deleting
+                  ? tr('Deleting…')
+                  : tr('Delete {n}', {'n': picked.length}),
               icon: Icons.delete_outline_rounded,
               kind: ButtonKind.danger,
               onTap:
@@ -222,15 +225,16 @@ class _HistoryViewState extends State<HistoryView> {
           padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
           child: Row(children: [
             IconButton(
-              tooltip: 'Stop selecting',
+              tooltip: tr('Stop selecting'),
               icon: const Icon(Icons.close_rounded),
               onPressed: () => setState(() => _selected = null),
             ),
             const SizedBox(width: 6),
             Expanded(
                 child:
-                    Text('$count selected', style: Look.of(context).title(22))),
-            PillTab('Select all',
+                    Text(tr('{n} selected', {'n': count}),
+                    style: Look.of(context).title(22))),
+            PillTab(tr('Select all'),
                 onTap: () =>
                     setState(() => _selected = {for (final s in shown) s.id})),
           ]),

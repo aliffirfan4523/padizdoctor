@@ -1,3 +1,4 @@
+import '../../../core/l10n/tr.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 
@@ -63,20 +64,20 @@ class _NameSheetState extends State<_NameSheet> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              Text('Your name', style: Look.of(context).title(22)),
+              Text(tr('Your name'), style: Look.of(context).title(22)),
               const SizedBox(height: 16),
               LookField(
-                  label: 'Name',
-                  hint: 'Your name',
-                  helper: 'Shown on Home and in your reports.',
+                  label: tr('Name'),
+                  hint: tr('Your name'),
+                  helper: tr('Shown on Home and in your reports.'),
                   controller: _name,
                   keyboard: TextInputType.name,
                   onSubmitted: _save,
                   validator: (v) =>
-                      (v ?? '').trim().isEmpty ? 'Enter your name.' : null),
-              BigButton('Save', onTap: _save),
+                      (v ?? '').trim().isEmpty ? tr('Enter your name.') : null),
+              BigButton(tr('Save'), onTap: _save),
               const SizedBox(height: 10),
-              BigButton('Cancel',
+              BigButton(tr('Cancel'),
                   kind: ButtonKind.soft, onTap: () => Navigator.pop(context)),
             ],
           ),
@@ -118,14 +119,14 @@ class _AccountScreenState extends State<AccountScreen> {
         children: [
           const AvatarHeader(PersonAvatar()),
           const SizedBox(height: 8),
-          Text(_name.isEmpty ? 'Your account' : _name,
+          Text(_name.isEmpty ? tr('Your account') : _name,
               textAlign: TextAlign.center, style: look.title(27)),
           const SizedBox(height: 4),
           Text(email, textAlign: TextAlign.center, style: look.small()),
           const SizedBox(height: 20),
           SettingRow(
               icon: Icons.edit_rounded,
-              title: 'Name',
+              title: tr('Name'),
               subtitle: _name,
               onTap: () async {
                 final name = await editName(context, _name);
@@ -133,8 +134,8 @@ class _AccountScreenState extends State<AccountScreen> {
               }),
           SettingRow(
               icon: Icons.lock_rounded,
-              title: googleOnly ? 'Set a password' : 'Change password',
-              subtitle: googleOnly ? 'To also sign in with your email' : null,
+              title: googleOnly ? tr('Set a password') : tr('Change password'),
+              subtitle: googleOnly ? tr('To also sign in with your email') : null,
               onTap: () async {
                 if (googleOnly) {
                   await Navigator.push(
@@ -148,7 +149,7 @@ class _AccountScreenState extends State<AccountScreen> {
               }),
           SettingRow(
               icon: Icons.logout_rounded,
-              title: 'Sign out',
+              title: tr('Sign out'),
               danger: true,
               onTap: _signOut),
         ],

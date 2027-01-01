@@ -1,3 +1,4 @@
+import 'core/l10n/tr.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:padizdoctor/l10n/app_localizations.dart';
@@ -36,9 +37,11 @@ class MyApp extends StatelessWidget {
             GlobalWidgetsLocalizations.delegate,
             GlobalCupertinoLocalizations.delegate,
           ],
-          supportedLocales: const [
-            Locale('en', ''),
-          ],
+          supportedLocales: const [Locale('en'), Locale('ms')],
+          locale: Locale(settingsController.language.name),
+          // Constant widgets would keep the old words without this.
+          builder: (context, child) =>
+              Retranslate(settingsController.language, child: child!),
           onGenerateTitle: (BuildContext context) =>
               AppLocalizations.of(context)!.appTitle,
           theme: Look.theme(Brightness.light),
@@ -51,7 +54,8 @@ class MyApp extends StatelessWidget {
             AppRoutes.intro: (_) => const IntroPage(),
             AppRoutes.home: (_) =>
                 MainNavigationView(controller: settingsController),
-            AppRoutes.login: (_) => const ChooseScreen(),
+            AppRoutes.login: (_) =>
+                ChooseScreen(controller: settingsController),
             AppRoutes.signin: (_) => const SignInScreen(),
             AppRoutes.signup: (_) => const SignUpScreen(),
             AppRoutes.changePassword: (_) => const ChangePasswordPage(),
@@ -85,4 +89,32 @@ class MyApp extends StatelessWidget {
       },
     );
   }
+}
+
+/// Rebuilds every screen, open ones too, when the language changes.
+class Retranslate extends StatefulWidget {
+  final AppLanguage language;
+  final Widget child;
+  const Retranslate(this.language, {required this.child});
+
+  @override
+  State<Retranslate> createState() => _RetranslateState();
+}
+
+class _RetranslateState extends State<Retranslate> {
+  @override
+  void didUpdateWidget(Retranslate old) {
+    super.didUpdateWidget(old);
+    if (old.language == widget.language) return;
+    void rebuild(Element element) {
+      element.markNeedsBuild();
+      element.visitChildren(rebuild);
+    }
+
+    WidgetsBinding.instance
+        .addPostFrameCallback((_) => (context as Element).visitChildren(rebuild));
+  }
+
+  @override
+  Widget build(BuildContext context) => widget.child;
 }

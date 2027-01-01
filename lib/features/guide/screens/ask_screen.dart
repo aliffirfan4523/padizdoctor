@@ -1,3 +1,4 @@
+import '../../../core/l10n/tr.dart';
 import 'package:flutter/material.dart';
 
 import '../../../core/services/ai/descriptions.dart';
@@ -65,10 +66,10 @@ class _AskScreenState extends State<AskScreen> {
   Widget build(BuildContext context) {
     final look = Look.of(context);
     return GuidePage(children: [
-      Text('Ask about padi', style: look.title(31)),
+      Text(tr('Ask about padi'), style: look.title(31)),
       const SizedBox(height: 8),
       Text(
-          'Answers come from a small library inside the app. It works offline.',
+          tr('Answers come from a small library inside the app. It works offline.'),
           style: look.bodyText),
       const SizedBox(height: 16),
       TextField(
@@ -79,10 +80,10 @@ class _AskScreenState extends State<AskScreen> {
         maxLines: 3,
         onSubmitted: _search,
         decoration: InputDecoration(
-          hintText: 'Type your question',
+          hintText: tr('Type your question'),
           counterText: '',
           suffixIcon: IconButton(
-              tooltip: 'Ask',
+              tooltip: tr('Ask'),
               icon: const Icon(Icons.search_rounded),
               onPressed: () => _search(controller.text)),
         ),
@@ -92,28 +93,28 @@ class _AskScreenState extends State<AskScreen> {
         for (final example in _examples)
           Padding(
             padding: const EdgeInsets.only(bottom: 8),
-            child: BigButton(example, kind: ButtonKind.soft, onTap: () {
-              controller.text = example;
-              _search(example);
+            child: BigButton(tr(example), kind: ButtonKind.soft, onTap: () {
+              controller.text = tr(example);
+              _search(tr(example));
             }),
           ),
         const SizedBox(height: 10),
         for (final topic in {for (final page in padiLibrary) page.topic}) ...[
           Padding(
             padding: const EdgeInsets.only(top: 14, bottom: 10),
-            child: Text(topic, style: look.section),
+            child: Text(tr(topic), style: look.section),
           ),
           for (final page in padiLibrary)
             if (page.topic == topic) _link(page),
         ],
       ] else if (matches.isEmpty)
         Text(
-            'The library has nothing on that yet. Try other words, or ask your '
-            'agriculture office.',
+            tr('The library has nothing on that yet. Try other words, or ask your '
+            'agriculture office.'),
             style: look.bodyText)
       else ...[
         _answer(look),
-        Text('Pages about this', style: look.section),
+        Text(tr('Pages about this'), style: look.section),
         const SizedBox(height: 10),
         for (final page in matches) _link(page),
       ],
@@ -125,7 +126,7 @@ class _AskScreenState extends State<AskScreen> {
         child: LinkRow(
           icon: Icons.menu_book_rounded,
           title: page.title,
-          subtitle: page.topic,
+          subtitle: tr(page.topic),
           onTap: () => openPage(context, page),
         ),
       );
@@ -146,31 +147,31 @@ class _AskScreenState extends State<AskScreen> {
               children: [
                 if (asksAboutChemicals(question))
                   Text(
-                      'The AI does not answer about chemicals or doses. Follow '
-                      'the product label and ask your agriculture office.',
+                      tr('The AI does not answer about chemicals or doses. Follow '
+                      'the product label and ask your agriculture office.'),
                       style: look.bodyText)
                 else if (descriptions.installed == null)
                   LinkRow(
                       icon: Icons.auto_awesome_rounded,
-                      title: 'Answer with AI',
-                      subtitle: 'Download a model to use it offline',
+                      title: tr('Answer with AI'),
+                      subtitle: tr('Download a model to use it offline'),
                       onTap: () => Navigator.push(
                           context,
                           MaterialPageRoute(
                               builder: (_) => const AiModelScreen())))
                 else if (text != null) ...[
-                  Text('Answer', style: look.rowTitle),
+                  Text(tr('Answer'), style: look.rowTitle),
                   const SizedBox(height: 3),
                   Text(text.trim(), style: look.bodyText),
                   const SizedBox(height: 6),
                   Text(
                       writing
-                          ? 'Writing…'
-                          : 'Written by AI on this phone. It can be wrong, so '
-                              'check the pages below.',
+                          ? tr('Writing…')
+                          : tr('Written by AI on this phone. It can be wrong, so '
+                              'check the pages below.'),
                       style: look.small(14)),
                 ] else
-                  BigButton(writing ? 'Starting the AI…' : 'Answer with AI',
+                  BigButton(writing ? tr('Starting the AI…') : tr('Answer with AI'),
                       icon: Icons.auto_awesome_rounded,
                       kind: ButtonKind.soft,
                       onTap: busy
@@ -202,7 +203,7 @@ class LibraryPageScreen extends StatelessWidget {
       const SizedBox(height: 12),
       Text(page.body, style: look.bodyText),
       const SizedBox(height: 24),
-      Text('Sources', style: look.rowTitle),
+      Text(tr('Sources'), style: look.rowTitle),
       for (final (name, url) in page.sources) ...[
         const SizedBox(height: 8),
         Text(name, style: look.small(14)),

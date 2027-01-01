@@ -1,3 +1,4 @@
+import '../../../core/l10n/tr.dart';
 import 'dart:math';
 
 import 'package:flutter/material.dart';
@@ -22,7 +23,7 @@ Color chartColor(String id, Brightness brightness) {
 }
 
 String chartName(String id) =>
-    id == 'clear' ? 'No disease' : diseaseGuide(id)?.name ?? formatName(id);
+    id == 'clear' ? tr('No disease') : diseaseGuide(id)?.name ?? formatName(id);
 
 typedef ChartBar = ({String label, Map<String, int> counts});
 
@@ -81,7 +82,8 @@ class ResultBars extends StatelessWidget {
           for (final (i, bar) in bars.indexed)
             Expanded(
               child: Semantics(
-                label: '${bar.label}: ${totals[i]} results',
+                label: tr('{label}: {n} results',
+                    {'label': bar.label, 'n': totals[i]}),
                 child: Column(
                   mainAxisAlignment: MainAxisAlignment.end,
                   children: [
@@ -160,7 +162,7 @@ class FoundRing extends StatelessWidget {
           child: Column(mainAxisSize: MainAxisSize.min, children: [
             Text('$total',
                 textScaler: TextScaler.noScaling, style: look.title(24)),
-            Text(total == 1 ? 'result' : 'results',
+            Text(total == 1 ? tr('result') : tr('results'),
                 textScaler: TextScaler.noScaling, style: look.small(13)),
           ]),
         ),

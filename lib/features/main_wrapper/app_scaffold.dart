@@ -1,3 +1,4 @@
+import '../../core/l10n/tr.dart';
 import 'package:flutter/material.dart';
 
 import '../../core/services/session.dart';
@@ -103,8 +104,8 @@ class MainMenu extends StatelessWidget {
                 border: Border(top: BorderSide(color: look.line))),
             child: Stack(clipBehavior: Clip.none, children: [
               Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-                item(0, Icons.home_rounded, 'Home'),
-                item(1, Icons.history_rounded, 'History'),
+                item(0, Icons.home_rounded, tr('Home')),
+                item(1, Icons.history_rounded, tr('History')),
                 Expanded(
                   child: Semantics(
                     button: true,
@@ -114,15 +115,15 @@ class MainMenu extends StatelessWidget {
                         padding: const EdgeInsets.only(top: 41),
                         child: Column(children: [
                           FittedBox(
-                              child: Text('Scan',
+                              child: Text(tr('Scan'),
                                   style: label(look.green, FontWeight.w700))),
                         ]),
                       ),
                     ),
                   ),
                 ),
-                item(2, Icons.person_rounded, 'My Activity'),
-                item(3, Icons.settings_rounded, 'Settings'),
+                item(2, Icons.person_rounded, tr('My Activity')),
+                item(3, Icons.settings_rounded, tr('Settings')),
               ]),
               Positioned(
                 top: -_raised,
