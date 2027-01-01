@@ -146,7 +146,7 @@ void main() {
     await tester.pumpWidget(MaterialApp(
         home: ResultView(
             scan: _saved([_box('rice_blast', .76, 0), _box('brown_spot', .57, 30)]),
-            onShare: (_) {},
+            onShare: () {},
             onDelete: () {})));
     expect(find.textContaining('Hold back on extra nitrogen'), findsOneWidget);
     await tester.tap(find.text('Brown Spot'));
