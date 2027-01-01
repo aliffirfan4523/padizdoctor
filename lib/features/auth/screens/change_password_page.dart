@@ -1,3 +1,4 @@
+import '../../../core/l10n/tr.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 
@@ -39,12 +40,12 @@ class _ChangePasswordPageState extends State<ChangePasswordPage> {
     try {
       result = await UserService().updatePassword(_current.text, _new.text);
     } catch (_) {
-      result = 'The password could not be changed. Try again.';
+      result = tr('The password could not be changed. Try again.');
     }
     if (!mounted) return;
     if (result == 'Password updated successfully!') {
       ScaffoldMessenger.of(context)
-          .showSnackBar(const SnackBar(content: Text('Password changed')));
+          .showSnackBar(SnackBar(content: Text(tr('Password changed'))));
       Navigator.pop(context);
     } else {
       setState(() {
@@ -58,35 +59,35 @@ class _ChangePasswordPageState extends State<ChangePasswordPage> {
   Widget build(BuildContext context) => Form(
         key: _form,
         child: FormPage(
-          title: 'Change password',
+          title: tr('Change password'),
           children: [
             LookField(
-                label: 'Current password',
-                hint: 'Your password',
+                label: tr('Current password'),
+                hint: tr('Your password'),
                 controller: _current,
                 password: true,
                 enabled: !_busy,
                 error: _error,
                 validator: (v) =>
-                    (v ?? '').isEmpty ? 'Enter your current password.' : null),
+                    (v ?? '').isEmpty ? tr('Enter your current password.') : null),
             LookField(
-                label: 'New password',
-                hint: 'New password',
-                helper: 'At least 6 characters.',
+                label: tr('New password'),
+                hint: tr('New password'),
+                helper: tr('At least 6 characters.'),
                 controller: _new,
                 password: true,
                 enabled: !_busy,
                 validator: checkNewPassword),
             LookField(
-                label: 'New password again',
-                hint: 'Same password',
+                label: tr('New password again'),
+                hint: tr('Same password'),
                 controller: _again,
                 password: true,
                 enabled: !_busy,
                 onSubmitted: _save,
                 validator: (v) =>
-                    v == _new.text ? null : 'The passwords are not the same.'),
-            TextLink('Forgot password?',
+                    v == _new.text ? null : tr('The passwords are not the same.')),
+            TextLink(tr('Forgot password?'),
                 onTap: _busy
                     ? null
                     : () => Navigator.push(
@@ -99,7 +100,7 @@ class _ChangePasswordPageState extends State<ChangePasswordPage> {
           ],
           footer: [
             const SizedBox(height: 16),
-            BigButton(_busy ? 'Saving…' : 'Save password',
+            BigButton(_busy ? tr('Saving…') : tr('Save password'),
                 onTap: _busy ? null : _save),
           ],
         ),

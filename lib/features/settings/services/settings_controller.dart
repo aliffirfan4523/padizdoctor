@@ -1,5 +1,7 @@
+import '../../../core/l10n/tr.dart';
 import 'package:flutter/material.dart';
 
+import '../../../core/services/ai/descriptions.dart';
 import 'settings_service.dart';
 
 /// A class that many Widgets can interact with to read user settings, update
@@ -20,11 +22,23 @@ class SettingsController with ChangeNotifier {
   // Allow Widgets to read the user's preferred ThemeMode.
   ThemeMode get themeMode => _themeMode;
 
+  AppLanguage get language => appLanguage;
+
+  Future<void> updateLanguage(AppLanguage language) async {
+    if (language == appLanguage) return;
+    await setAppLanguage(language);
+    // Words written in the other language no longer fit.
+    Descriptions.instance.forget();
+    notifyListeners();
+    await _settingsService.updateLanguage(language);
+  }
+
   /// Load the user's settings from the SettingsService. It may load from a
   /// local database or the internet. The controller only knows it can load the
   /// settings from the service.
   Future<void> loadSettings() async {
     _themeMode = await _settingsService.themeMode();
+    await setAppLanguage(await _settingsService.language());
 
     // Important! Inform listeners a change has occurred.
     notifyListeners();

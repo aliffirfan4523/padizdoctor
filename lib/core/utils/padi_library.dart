@@ -7,7 +7,10 @@
 /// their chemical advice.
 library;
 
+import '../l10n/tr.dart';
 import 'disease_info.dart';
+import 'disease_info_ms.dart';
+import 'padi_library_ms.dart';
 
 class LibraryPage {
   final String id, title, topic, body;
@@ -38,21 +41,47 @@ const _diseaseWords = {
   'leaf_scald': ['scald'],
 };
 
-final List<LibraryPage> padiLibrary = List.unmodifiable([
-  for (final guide in diseaseGuides)
+/// The library in the app's language.
+List<LibraryPage> get padiLibrary => libraryIn(appLanguage);
+
+final _libraries = <AppLanguage, List<LibraryPage>>{};
+
+List<LibraryPage> libraryIn(AppLanguage language) =>
+    _libraries[language] ??= List.unmodifiable(
+        language == AppLanguage.ms ? _malayPages() : _englishPages());
+
+List<LibraryPage> _englishPages() => [
+      for (final guide in diseaseGuidesEn) _diseasePage(guide, 'Signs',
+          'Spreads through', 'What to do'),
+      ..._pages,
+    ];
+
+List<LibraryPage> _malayPages() => [
+      for (final guide in diseaseGuidesMs) _diseasePage(guide, 'Tanda',
+          'Merebak melalui', 'Apa perlu dibuat'),
+      for (final page in _pages)
+        LibraryPage(
+            id: page.id,
+            title: padiPagesMs[page.id]!.$1,
+            topic: page.topic,
+            body: padiPagesMs[page.id]!.$2,
+            keywords: [...padiPagesMs[page.id]!.$3, ...page.keywords],
+            sources: page.sources),
+    ];
+
+LibraryPage _diseasePage(
+        DiseaseGuide guide, String signs, String spread, String care) =>
     LibraryPage(
         id: guide.id,
         title: guide.name,
         topic: 'Diseases',
         body: '${guide.description} '
-            'Signs: ${guide.symptoms.join(' ')} '
-            'Spreads through: ${guide.spread.join(' ')} '
-            'What to do: ${guide.care.join(' ')}',
+            '$signs: ${guide.symptoms.join(' ')} '
+            '$spread: ${guide.spread.join(' ')} '
+            '$care: ${guide.care.join(' ')}',
         keywords: _diseaseWords[guide.id]!,
         sources: [(guide.source, null)],
-        guide: guide),
-  ..._pages,
-]);
+        guide: guide);
 
 const _irri = 'IRRI Rice Knowledge Bank';
 const _irriFacts = 'http://www.knowledgebank.irri.org/training/fact-sheets';

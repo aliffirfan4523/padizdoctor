@@ -1,3 +1,4 @@
+import '../../../core/l10n/tr.dart';
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -12,7 +13,7 @@ Future<void> startScan(BuildContext context) async {
   final prefs = await SharedPreferences.getInstance();
   if (!context.mounted) return;
   if (!(prefs.getBool(_seenKey) ?? false)) {
-    final go = await showScanTips(context, button: 'Open camera');
+    final go = await showScanTips(context, button: tr('Open camera'));
     if (!go || !context.mounted) return;
     await prefs.setBool(_seenKey, true);
     if (!context.mounted) return;
@@ -74,26 +75,26 @@ class ScanTips extends StatelessWidget {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text('How to take a good scan', style: look.title(25)),
+            Text(tr('How to take a good scan'), style: look.title(25)),
             const SizedBox(height: 22),
             tip(
                 Icons.wb_sunny_rounded,
                 look.warnIcon,
                 look.warnBackground,
-                'Use good light',
-                'Take the photo in daylight or a bright place.'),
+                tr('Use good light'),
+                tr('Take the photo in daylight or a bright place.')),
             tip(
                 Icons.center_focus_strong_rounded,
                 look.blue,
                 look.paleBlue,
-                'Keep the leaf sharp',
-                'Hold still until the marks look clear.'),
+                tr('Keep the leaf sharp'),
+                tr('Hold still until the marks look clear.')),
             tip(
                 Icons.filter_center_focus_rounded,
                 look.green,
                 look.paleGreen,
-                'Put the sick part in the middle',
-                'Fill the frame with one leaf.'),
+                tr('Put the sick part in the middle'),
+                tr('Fill the frame with one leaf.')),
             BigButton(button, onTap: onPressed),
           ],
         ),

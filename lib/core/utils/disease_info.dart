@@ -1,3 +1,6 @@
+import '../l10n/tr.dart';
+import 'disease_info_ms.dart';
+
 /// Built-in guide for one disease, in plain words. The text comes from the
 /// project's own knowledge base (`knowledge_base/*.txt` in the backend).
 class DiseaseGuide {
@@ -23,7 +26,11 @@ class DiseaseGuide {
   String get treatmentText => 'Organic: ${care.join(' ')}\nChemical: $chemical';
 }
 
-const diseaseGuides = <DiseaseGuide>[
+/// The guides in the app's language.
+List<DiseaseGuide> get diseaseGuides =>
+    appLanguage == AppLanguage.ms ? diseaseGuidesMs : diseaseGuidesEn;
+
+const diseaseGuidesEn = <DiseaseGuide>[
   DiseaseGuide(
     id: 'rice_blast',
     name: 'Rice Blast',

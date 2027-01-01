@@ -1,3 +1,4 @@
+import '../../../core/l10n/tr.dart';
 import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
@@ -32,7 +33,7 @@ class _ReportScreenState extends State<ReportScreen> {
 
   Future<void> _make(ActivityData data) async {
     final run = ++_run;
-    setState(() => _progress = 'Starting…');
+    setState(() => _progress = tr('Starting…'));
     try {
       final pdf = await ReportService.buildReport(
         data,
@@ -54,7 +55,7 @@ class _ReportScreenState extends State<ReportScreen> {
       if (mounted && run == _run) {
         setState(() => _progress = null);
         ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(content: Text('Could not make the report.')));
+            SnackBar(content: Text(tr('Could not make the report.'))));
       }
     }
   }
@@ -74,10 +75,11 @@ class _ReportScreenState extends State<ReportScreen> {
     final monthName = DateFormat.yMMMM().format(_month);
     final count = data.total;
     final what = count > ReportService.limit
-        ? 'your latest ${ReportService.limit} of $count scans'
+        ? tr('your latest {limit} of {n} scans',
+            {'limit': ReportService.limit, 'n': count})
         : count == 1
-            ? 'your 1 scan'
-            : 'your $count scans';
+            ? tr('your 1 scan')
+            : tr('your {n} scans', {'n': count});
     final current = _month.year == _now.year && _month.month == _now.month;
 
     Widget row(String label, Widget value) => Container(
@@ -100,10 +102,10 @@ class _ReportScreenState extends State<ReportScreen> {
 
     return FormPage(
       title: _pdf != null
-          ? 'Your report is ready'
+          ? tr('Your report is ready')
           : _progress != null
-              ? 'Making your report'
-              : 'Save a report',
+              ? tr('Making your report')
+              : tr('Save a report'),
       headerHeight: 265,
       children: [
         if (_progress != null) ...[
@@ -112,54 +114,60 @@ class _ReportScreenState extends State<ReportScreen> {
           const SizedBox(height: 16),
           Text(_progress!, textAlign: TextAlign.center, style: look.bodyText),
         ] else if (_pdf != null)
-          Text('$_file has $what from $monthName.', style: look.bodyText)
+          Text(
+              tr('{file} has {what} from {month}.',
+                  {'file': _file, 'what': what, 'month': monthName}),
+              style: look.bodyText)
         else ...[
           Text(
               count == 0
-                  ? 'No scans in $monthName. Pick another month.'
-                  : 'The PDF has $what from $monthName, with photos, results and what to do.',
+                  ? tr('No scans in {month}. Pick another month.',
+                      {'month': monthName})
+                  : tr(
+                      'The PDF has {what} from {month}, with photos, results and what to do.',
+                      {'what': what, 'month': monthName}),
               style: look.bodyText),
           const SizedBox(height: 12),
           row(
-              'Month',
+              tr('Month'),
               Row(mainAxisSize: MainAxisSize.min, children: [
                 IconButton(
-                    tooltip: 'Previous month',
+                    tooltip: tr('Previous month'),
                     icon: const Icon(Icons.chevron_left_rounded),
                     onPressed: () => _turn(-1)),
                 Flexible(
                     child: FittedBox(
                         fit: BoxFit.scaleDown, child: text(monthName))),
                 IconButton(
-                    tooltip: 'Next month',
+                    tooltip: tr('Next month'),
                     icon: const Icon(Icons.chevron_right_rounded),
                     onPressed: current ? null : () => _turn(1)),
               ])),
-          row('Scans', text('$count')),
+          row(tr('Scans'), text('$count')),
           if (widget.name?.trim().isNotEmpty ?? false)
-            row('Name on report', text(widget.name!.trim())),
+            row(tr('Name on report'), text(widget.name!.trim())),
         ],
       ],
       footer: [
         const SizedBox(height: 16),
         if (_progress != null)
-          BigButton('Cancel',
+          BigButton(tr('Cancel'),
               kind: ButtonKind.soft,
               onTap: () => setState(() {
                     _run++;
                     _progress = null;
                   }))
         else if (_pdf != null) ...[
-          BigButton('Open or print',
+          BigButton(tr('Open or print'),
               icon: Icons.picture_as_pdf_rounded,
               onTap: () =>
                   Printing.layoutPdf(onLayout: (_) => _pdf!, name: _file)),
           const SizedBox(height: 10),
-          BigButton('Share or save',
+          BigButton(tr('Share or save'),
               kind: ButtonKind.soft,
               onTap: () => Printing.sharePdf(bytes: _pdf!, filename: _file)),
         ] else
-          BigButton('Make PDF',
+          BigButton(tr('Make PDF'),
               icon: Icons.picture_as_pdf_rounded,
               onTap: count == 0 ? null : () => _make(data)),
       ],

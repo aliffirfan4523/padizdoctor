@@ -1,3 +1,4 @@
+import '../../../core/l10n/tr.dart';
 import 'dart:io';
 import 'dart:ui' as ui;
 
@@ -71,12 +72,12 @@ class _AnalysisResultsScreenState extends State<AnalysisResultsScreen> {
       final file = File('${folder.path}/diagnosis_report.png');
       await file.writeAsBytes(bytes!.buffer.asUint8List());
       await Share.shareXFiles([XFile(file.path)],
-          text: 'My padi leaf scan from PadizDoctor');
+          text: tr('My padi leaf scan from PadizDoctor'));
     } catch (e) {
       debugPrint('Sharing failed: $e');
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
-            content: Text('Could not make the picture to share.')));
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+            content: Text(tr('Could not make the picture to share.'))));
       }
     } finally {
       if (mounted) setState(() => _sharing = null);
@@ -94,7 +95,7 @@ class _AnalysisResultsScreenState extends State<AnalysisResultsScreen> {
     } catch (_) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Could not delete this scan.')));
+          SnackBar(content: Text(tr('Could not delete this scan.'))));
     }
   }
 
@@ -108,7 +109,7 @@ class _AnalysisResultsScreenState extends State<AnalysisResultsScreen> {
               appBar: AppBar(),
               body: Center(
                 child: snapshot.hasError
-                    ? Text('Could not open this scan.',
+                    ? Text(tr('Could not open this scan.'),
                         style: Look.of(context).bodyText)
                     : const CircularProgressIndicator(),
               ),
@@ -212,8 +213,8 @@ class ScanResult {
         symptoms: guide?.symptoms.join(' ') ??
             (result['symptoms'] as String? ?? '').trim(),
         source: written == null
-            ? 'From the built-in guide.'
-            : 'Written by AI when this scan was made.',
+            ? tr('From the built-in guide.')
+            : tr('Written by AI when this scan was made.'),
       ));
     }
     diseases.sort((a, b) => b.match.compareTo(a.match));
@@ -307,7 +308,9 @@ class _ResultViewState extends State<ResultView> {
     final found = scan.diseases;
     final image = scanImageProvider(scan.photo);
     final marks =
-        scan.marks.length == 1 ? '1 mark' : '${scan.marks.length} marks';
+        scan.marks.length == 1
+            ? tr('1 mark')
+            : tr('{n} marks', {'n': scan.marks.length});
     return AnnotatedRegion<SystemUiOverlayStyle>(
       value: SystemUiOverlayStyle.light,
       child: Scaffold(
@@ -324,8 +327,8 @@ class _ResultViewState extends State<ResultView> {
                     marks: scan.marks,
                     labelOf: _label,
                     semanticLabel: found.isEmpty
-                        ? 'Scanned photo'
-                        : 'Scanned photo with $marks boxed',
+                        ? tr('Scanned photo')
+                        : tr('Scanned photo with {marks} boxed', {'marks': marks}),
                     onTap: () => Navigator.push(
                         context,
                         MaterialPageRoute(
@@ -335,20 +338,20 @@ class _ResultViewState extends State<ResultView> {
                                 labelOf: _label))),
                     children: [
                       PhotoTopBar(
-                        leading: PhotoButton(Icons.arrow_back_rounded, 'Back',
+                        leading: PhotoButton(Icons.arrow_back_rounded, tr('Back'),
                             () => Navigator.pop(context)),
                         actions: [
                           PhotoButton(
                               widget.sharing
                                   ? Icons.hourglass_top_rounded
                                   : Icons.share_rounded,
-                              'Share',
+                              tr('Share'),
                               widget.sharing
                                   ? null
                                   : () => widget.onShare(found.isEmpty
                                       ? 'Healthy'
                                       : found[_disease].id)),
-                          PhotoButton(Icons.delete_outline_rounded, 'Delete',
+                          PhotoButton(Icons.delete_outline_rounded, tr('Delete'),
                               widget.onDelete),
                         ],
                       ),
@@ -384,14 +387,14 @@ class _ResultViewState extends State<ResultView> {
 
   List<Widget> _nothingFound(Look look) => [
         Row(children: [
-          Expanded(child: Text('No disease detected', style: look.title(28))),
+          Expanded(child: Text(tr('No disease detected'), style: look.title(28))),
           const SizedBox(width: 12),
           const IconDisc(Icons.check_circle_rounded, size: 56),
         ]),
         const SizedBox(height: 16),
         Text(
-            'None of the 4 diseases this app knows were found. The leaf may '
-            'still have another problem, such as pests or lack of nutrients.',
+            tr('None of the 4 diseases this app knows were found. The leaf may '
+            'still have another problem, such as pests or lack of nutrients.'),
             style: look.bodyText),
         const SizedBox(height: 16),
         if (scan.time case final time?)
@@ -400,15 +403,18 @@ class _ResultViewState extends State<ResultView> {
               isCloudImage(scan.photo)
                   ? Icons.cloud_outlined
                   : Icons.smartphone_rounded,
-              '${isCloudImage(scan.photo) ? 'Scanned' : 'Saved on this phone'}, '
-              '${scanTimeInText(time)}.'),
+              tr(
+                  isCloudImage(scan.photo)
+                      ? 'Scanned, {time}.'
+                      : 'Saved on this phone, {time}.',
+                  {'time': scanTimeInText(time)})),
         ..._place(look),
         const SizedBox(height: 24),
-        BigButton('Scan closer to the marks',
+        BigButton(tr('Scan closer to the marks'),
             icon: Icons.center_focus_strong_rounded,
             onTap: () => startScan(context)),
         const SizedBox(height: 10),
-        BigButton('Open disease guide',
+        BigButton(tr('Open disease guide'),
             kind: ButtonKind.soft, onTap: () => openGuide(context)),
       ];
 
@@ -422,7 +428,7 @@ class _ResultViewState extends State<ResultView> {
   List<Widget> _diseases(Look look, List<FoundDisease> found) {
     final disease = found[_disease];
     final guide = diseaseGuide(disease.id);
-    String count(int n) => n == 1 ? '1 mark' : '$n marks';
+    String count(int n) => n == 1 ? tr('1 mark') : tr('{n} marks', {'n': n});
     final time = scan.time == null ? '' : ', ${scanTimeInText(scan.time!)}';
 
     return [
@@ -433,16 +439,19 @@ class _ResultViewState extends State<ResultView> {
                 Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               Text(disease.name, style: look.title(32)),
               const SizedBox(height: 3),
-              Text('${count(disease.marks)} found$time', style: look.small()),
+              Text(
+                  tr('{marks} found{time}',
+                      {'marks': count(disease.marks), 'time': time}),
+                  style: look.small()),
             ]),
           ),
           const SizedBox(width: 12),
           _MatchRing(disease.match),
         ])
       else ...[
-        Text('${found.length} diseases found', style: look.title(30)),
+        Text(tr('{n} diseases found', {'n': found.length}), style: look.title(30)),
         const SizedBox(height: 4),
-        Text('Their marks can look alike, so check each one.',
+        Text(tr('Their marks can look alike, so check each one.'),
             style: look.bodyText.copyWith(color: look.muted)),
         const SizedBox(height: 20),
         for (var i = 0; i < found.length; i += 2)
@@ -466,26 +475,26 @@ class _ResultViewState extends State<ResultView> {
       ..._place(look),
       const SizedBox(height: 20),
       Wrap(spacing: 8, runSpacing: 8, children: [
-        PillTab('What to do',
+        PillTab(tr('What to do'),
             selected: !_symptoms,
             onTap: () => setState(() => _symptoms = false)),
-        PillTab('Symptoms',
+        PillTab(tr('Symptoms'),
             selected: _symptoms, onTap: () => setState(() => _symptoms = true)),
         if (guide != null)
-          PillTab('Guide', onTap: () => openGuide(context, guide)),
+          PillTab(tr('Guide'), onTap: () => openGuide(context, guide)),
       ]),
       const SizedBox(height: 20),
       if (guide != null) AiDescription(guide),
       if (_symptoms)
-        Text(disease.symptoms.isEmpty ? 'No symptoms saved.' : disease.symptoms,
+        Text(disease.symptoms.isEmpty ? tr('No symptoms saved.') : disease.symptoms,
             style: look.bodyText)
       else ...[
         if (disease.organic.isNotEmpty)
           _method(look, Icons.spa_rounded, look.green, look.paleGreen,
-              'Organic method', disease.organic),
+              tr('Organic method'), disease.organic),
         if (disease.chemical.isNotEmpty)
           _method(look, Icons.science_rounded, look.blue, look.paleBlue,
-              'Chemical method', disease.chemical),
+              tr('Chemical method'), disease.chemical),
         _note(look, Icons.menu_book_rounded, disease.source),
       ],
       const SizedBox(height: 20),
@@ -499,8 +508,8 @@ class _ResultViewState extends State<ResultView> {
           const SizedBox(width: 12),
           Expanded(
             child: Text(
-                'This result can be wrong. Ask an agriculture officer before '
-                'you use any chemical.',
+                tr('This result can be wrong. Ask an agriculture officer before '
+                'you use any chemical.'),
                 style: look.small().copyWith(
                     color: look.warnText,
                     fontWeight: FontWeight.w500,
@@ -545,7 +554,9 @@ class _ResultViewState extends State<ResultView> {
                   Expanded(child: Text(disease.name, style: look.rowTitle)),
                 ]),
                 const SizedBox(height: 4),
-                Text('${disease.match}% match, ${count(disease.marks)}',
+                Text(
+                    tr('{n}% match, {marks}',
+                        {'n': disease.match, 'marks': count(disease.marks)}),
                     style: look.small(14)),
               ],
             ),
@@ -582,7 +593,7 @@ class _MatchRing extends StatelessWidget {
   Widget build(BuildContext context) {
     final look = Look.of(context);
     return Semantics(
-      label: '$percent% match',
+      label: tr('{n}% match', {'n': percent}),
       excludeSemantics: true,
       child: SizedBox.square(
         dimension: 70,

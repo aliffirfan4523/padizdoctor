@@ -1,3 +1,4 @@
+import '../l10n/tr.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
@@ -45,7 +46,7 @@ class FormPage extends StatelessWidget {
                   Positioned(
                     left: 16,
                     top: top + 12,
-                    child: PhotoButton(Icons.arrow_back_rounded, 'Back',
+                    child: PhotoButton(Icons.arrow_back_rounded, tr('Back'),
                         () => Navigator.maybePop(context)),
                   ),
               ],
@@ -194,7 +195,7 @@ class _LookFieldState extends State<LookField> {
                 focusedErrorBorder: border(look.red, 2),
                 suffixIcon: widget.password
                     ? IconButton(
-                        tooltip: _shown ? 'Hide password' : 'Show password',
+                        tooltip: _shown ? tr('Hide password') : tr('Show password'),
                         icon: Icon(_shown
                             ? Icons.visibility_off_rounded
                             : Icons.visibility_rounded),
@@ -231,11 +232,11 @@ class TextLink extends StatelessWidget {
 
 String? checkEmail(String? value) {
   final email = value?.trim() ?? '';
-  if (email.isEmpty) return 'Enter your email.';
+  if (email.isEmpty) return tr('Enter your email.');
   return RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$').hasMatch(email)
       ? null
-      : 'This is not an email address.';
+      : tr('This is not an email address.');
 }
 
 String? checkNewPassword(String? value) =>
-    (value?.length ?? 0) < 6 ? 'Use at least 6 characters.' : null;
+    (value?.length ?? 0) < 6 ? tr('Use at least 6 characters.') : null;

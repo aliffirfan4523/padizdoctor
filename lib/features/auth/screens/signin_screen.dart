@@ -1,3 +1,4 @@
+import '../../../core/l10n/tr.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 
@@ -50,9 +51,9 @@ class _SignInScreenState extends State<SignInScreen> {
         'invalid-credential' ||
         'wrong-password' ||
         'user-not-found' =>
-          'Email or password is wrong.',
-        'network-request-failed' => noInternet,
-        'too-many-requests' => 'Too many tries. Wait a little and try again.',
+          tr('Email or password is wrong.'),
+        'network-request-failed' => tr(noInternet),
+        'too-many-requests' => tr('Too many tries. Wait a little and try again.'),
         _ => failed,
       };
     } catch (_) {
@@ -72,12 +73,12 @@ class _SignInScreenState extends State<SignInScreen> {
       final value = await FirebaseAuth.instance.signInWithEmailAndPassword(
           email: _email.text.trim(), password: _password.text);
       return value.user != null;
-    }, 'Sign in did not work. Try again.');
+    }, tr('Sign in did not work. Try again.'));
   }
 
   void _googleSignIn() => _run(
       () async => (await AuthService.instance.signInWithGoogle())?.user != null,
-      'Google sign-in did not work. Try again.');
+      tr('Google sign-in did not work. Try again.'));
 
   @override
   Widget build(BuildContext context) {
@@ -85,28 +86,28 @@ class _SignInScreenState extends State<SignInScreen> {
     return Form(
       key: _form,
       child: FormPage(
-        title: 'Sign in',
+        title: tr('Sign in'),
         children: [
           LookField(
-              label: 'Email',
+              label: tr('Email'),
               hint: 'name@example.com',
               controller: _email,
               enabled: !_busy,
               keyboard: TextInputType.emailAddress,
               validator: checkEmail),
           LookField(
-              label: 'Password',
-              hint: 'Your password',
+              label: tr('Password'),
+              hint: tr('Your password'),
               controller: _password,
               enabled: !_busy,
               password: true,
               error: _error,
               onSubmitted: _emailSignIn,
               validator: (v) =>
-                  (v ?? '').isEmpty ? 'Enter your password.' : null),
+                  (v ?? '').isEmpty ? tr('Enter your password.') : null),
           Align(
             alignment: Alignment.centerRight,
-            child: TextLink('Forgot password?',
+            child: TextLink(tr('Forgot password?'),
                 onTap: _busy
                     ? null
                     : () => Navigator.push(
@@ -116,18 +117,18 @@ class _SignInScreenState extends State<SignInScreen> {
                                 email: _email.text.trim())))),
           ),
           const SizedBox(height: 8),
-          BigButton(_busy ? 'Signing in…' : 'Sign in',
+          BigButton(_busy ? tr('Signing in…') : tr('Sign in'),
               onTap: _busy ? null : _emailSignIn),
           const SizedBox(height: 8),
-          BigButton('Continue with Google',
+          BigButton(tr('Continue with Google'),
               kind: ButtonKind.soft, onTap: _busy ? null : _googleSignIn),
           const SizedBox(height: 14),
           Wrap(
             alignment: WrapAlignment.center,
             crossAxisAlignment: WrapCrossAlignment.center,
             children: [
-              Text('No account yet?', style: look.small()),
-              TextLink('Create account',
+              Text(tr('No account yet?'), style: look.small()),
+              TextLink(tr('Create account'),
                   onTap: _busy
                       ? null
                       : () => Navigator.pushReplacementNamed(

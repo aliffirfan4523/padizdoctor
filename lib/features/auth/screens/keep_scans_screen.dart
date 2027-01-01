@@ -1,3 +1,4 @@
+import '../../../core/l10n/tr.dart';
 import 'dart:io';
 
 import 'package:flutter/material.dart';
@@ -55,8 +56,8 @@ class _KeepScansScreenState extends State<KeepScansScreen> {
     } catch (_) {
       if (!mounted) return;
       setState(() => _busy = false);
-      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
-          content: Text('Not all scans could be added. Try again.')));
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+          content: Text(tr('Not all scans could be added. Try again.'))));
     }
   }
 
@@ -64,14 +65,18 @@ class _KeepScansScreenState extends State<KeepScansScreen> {
   Widget build(BuildContext context) {
     final look = Look.of(context);
     final count = widget.photos.length;
-    final scans = count == 1 ? '1 scan' : '$count scans';
     return FormPage(
-      title: 'Add your $scans\nto your account?',
+      title: count == 1
+          ? tr('Add your 1 scan\nto your account?')
+          : tr('Add your {n} scans\nto your account?', {'n': count}),
       headerHeight: 298,
       children: [
         Text(
-            'You made ${count == 1 ? 'this' : 'these'} as a guest. In your '
-            'account you see ${count == 1 ? 'it' : 'them'} only when signed in.',
+            count == 1
+                ? tr(
+                    'You made this as a guest. In your account you see it only when signed in.')
+                : tr(
+                    'You made these as a guest. In your account you see them only when signed in.'),
             style: look.bodyText),
         const SizedBox(height: 18),
         Row(children: [
@@ -95,14 +100,20 @@ class _KeepScansScreenState extends State<KeepScansScreen> {
           ],
         ]),
         const SizedBox(height: 14),
-        Text('The photos and results stay on this phone.',
+        Text(tr('The photos and results stay on this phone.'),
             style: look.small(14)),
       ],
       footer: [
         const SizedBox(height: 16),
-        BigButton(_busy ? 'Adding…' : 'Add $scans', onTap: _busy ? null : _add),
+        BigButton(
+            _busy
+                ? tr('Adding…')
+                : count == 1
+                    ? tr('Add 1 scan')
+                    : tr('Add {n} scans', {'n': count}),
+            onTap: _busy ? null : _add),
         const SizedBox(height: 10),
-        BigButton('Keep for guest use',
+        BigButton(tr('Keep for guest use'),
             kind: ButtonKind.soft, onTap: _busy ? null : _home),
       ],
     );
