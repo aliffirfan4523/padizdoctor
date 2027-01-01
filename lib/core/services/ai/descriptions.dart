@@ -1,3 +1,4 @@
+import '../../l10n/tr.dart';
 import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -77,9 +78,8 @@ class Descriptions extends ChangeNotifier {
     final needed =
         model.bytes + spareBytes - await engine.downloadedBytes(model);
     if (phone != null && phone!.freeBytes < needed) {
-      error = 'Not enough free space. Free up about '
-          '${((needed - phone!.freeBytes) / 1e9).toStringAsFixed(1)}'
-          ' GB and try again.';
+      error = tr('Not enough free space. Free up about {n} GB and try again.',
+          {'n': ((needed - phone!.freeBytes) / 1e9).toStringAsFixed(1)});
       _starting = false;
       notifyListeners();
       return;
@@ -103,14 +103,22 @@ class Descriptions extends ChangeNotifier {
       // Nothing to report.
     } catch (e) {
       debugPrint('Model download failed: $e');
-      error = 'The download stopped. Check your internet, then tap download '
-          'again. It carries on from where it stopped.';
+      error = tr('The download stopped. Check your internet, then tap download '
+          'again. It carries on from where it stopped.');
     }
     downloading = null;
     notifyListeners();
   }
 
   void cancelDownload() => engine.cancelDownload();
+
+  /// Drops what was written, such as after the language changes.
+  void forget() {
+    written.clear();
+    question = null;
+    error = null;
+    notifyListeners();
+  }
 
   Future<void> delete() async {
     final model = installed;
@@ -123,7 +131,7 @@ class Descriptions extends ChangeNotifier {
       await (await SharedPreferences.getInstance()).remove(_key);
     } catch (e) {
       debugPrint('Could not delete the model: $e');
-      error = 'Could not delete the model.';
+      error = tr('Could not delete the model.');
     }
     notifyListeners();
   }
@@ -147,14 +155,17 @@ class Descriptions extends ChangeNotifier {
     written.remove(id);
     notifyListeners();
     try {
+      final language = appLanguage;
       await for (final text in engine.write(model, prompt)) {
+        // The language may be changed while the model is still writing.
+        if (language != appLanguage) continue;
         written[id] = text;
         notifyListeners();
       }
     } catch (e) {
       debugPrint('Writing with the AI failed: $e');
       written.remove(id);
-      error = 'The AI could not write it. Close other apps and try again.';
+      error = tr('The AI could not write it. Close other apps and try again.');
     }
     writing = null;
     notifyListeners();

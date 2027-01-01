@@ -1,3 +1,4 @@
+import '../../../core/l10n/tr.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
@@ -62,14 +63,14 @@ class _SignUpScreenState extends State<SignUpScreen> {
       if (mounted) await finishSignIn(context);
     } on FirebaseException catch (e) {
       _failed(switch (e.code) {
-        'email-already-in-use' => 'This email already has an account.',
-        'invalid-email' => 'This is not an email address.',
-        'weak-password' => 'Choose a stronger password.',
-        'network-request-failed' || 'unavailable' => noInternet,
-        _ => 'The account could not be created. Try again.',
+        'email-already-in-use' => tr('This email already has an account.'),
+        'invalid-email' => tr('This is not an email address.'),
+        'weak-password' => tr('Choose a stronger password.'),
+        'network-request-failed' || 'unavailable' => tr(noInternet),
+        _ => tr('The account could not be created. Try again.'),
       });
     } catch (_) {
-      _failed('The account could not be created. Try again.');
+      _failed(tr('The account could not be created. Try again.'));
     }
   }
 
@@ -87,34 +88,34 @@ class _SignUpScreenState extends State<SignUpScreen> {
     return Form(
       key: _form,
       child: FormPage(
-        title: 'Create account',
+        title: tr('Create account'),
         children: [
           LookField(
-              label: 'Name',
-              hint: 'Your name',
+              label: tr('Name'),
+              hint: tr('Your name'),
               controller: _name,
               enabled: !_busy,
               keyboard: TextInputType.name,
               validator: (v) =>
-                  (v ?? '').trim().isEmpty ? 'Enter your name.' : null),
+                  (v ?? '').trim().isEmpty ? tr('Enter your name.') : null),
           LookField(
-              label: 'Email',
+              label: tr('Email'),
               hint: 'name@example.com',
               controller: _email,
               enabled: !_busy,
               keyboard: TextInputType.emailAddress,
               validator: checkEmail),
           LookField(
-              label: 'Password',
-              hint: 'New password',
-              helper: 'At least 6 characters.',
+              label: tr('Password'),
+              hint: tr('New password'),
+              helper: tr('At least 6 characters.'),
               controller: _password,
               enabled: !_busy,
               password: true,
               validator: checkNewPassword),
           LookField(
-              label: 'Password again',
-              hint: 'Same password',
+              label: tr('Password again'),
+              hint: tr('Same password'),
               controller: _again,
               enabled: !_busy,
               password: true,
@@ -122,16 +123,16 @@ class _SignUpScreenState extends State<SignUpScreen> {
               onSubmitted: _signUp,
               validator: (v) => v == _password.text
                   ? null
-                  : 'The passwords are not the same.'),
-          BigButton(_busy ? 'Creating…' : 'Create account',
+                  : tr('The passwords are not the same.')),
+          BigButton(_busy ? tr('Creating…') : tr('Create account'),
               onTap: _busy ? null : _signUp),
           const SizedBox(height: 14),
           Wrap(
             alignment: WrapAlignment.center,
             crossAxisAlignment: WrapCrossAlignment.center,
             children: [
-              Text('Have an account?', style: look.small()),
-              TextLink('Sign in',
+              Text(tr('Have an account?'), style: look.small()),
+              TextLink(tr('Sign in'),
                   onTap: _busy
                       ? null
                       : () => Navigator.pushReplacementNamed(

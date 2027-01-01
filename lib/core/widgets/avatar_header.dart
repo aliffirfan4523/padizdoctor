@@ -1,3 +1,4 @@
+import '../l10n/tr.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
@@ -40,7 +41,7 @@ class AvatarHeader extends StatelessWidget {
           Positioned(
             left: 16,
             top: top + 12,
-            child: PhotoButton(Icons.arrow_back_rounded, 'Back',
+            child: PhotoButton(Icons.arrow_back_rounded, tr('Back'),
                 () => Navigator.maybePop(context)),
           ),
       ]),

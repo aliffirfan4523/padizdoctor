@@ -1,3 +1,4 @@
+import '../../../core/l10n/tr.dart';
 import 'dart:io';
 
 import 'package:file_picker/file_picker.dart';
@@ -132,75 +133,75 @@ class _ReviewCapturePageState extends State<ReviewCapturePage> {
         photo: (height) => PhotoArea(
           image: FileImage(File(_photo.path!)),
           height: height,
-          semanticLabel: 'Your photo',
+          semanticLabel: tr('Your photo'),
           children: [
             if (checking) const Positioned.fill(child: _Sweep()),
             PhotoTopBar(
-                leading: PhotoButton(Icons.arrow_back_rounded, 'Back',
+                leading: PhotoButton(Icons.arrow_back_rounded, tr('Back'),
                     checking ? _cancel : _back)),
           ],
         ),
         panel: switch (_step) {
           _Step.ready => [
-              _heading(look, 'Photo ready',
-                  'Check that the marks are clear, then find the disease.'),
+              _heading(look, tr('Photo ready'),
+                  tr('Check that the marks are clear, then find the disease.')),
               Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Expanded(child: ToolButton(Icons.edit_rounded, 'Edit', _edit)),
+                Expanded(child: ToolButton(Icons.edit_rounded, tr('Edit'), _edit)),
                 Expanded(
                     child: ToolButton(
                         Icons.refresh_rounded,
-                        'Reset',
+                        tr('Reset'),
                         _photo.path == widget.photo.path
                             ? null
                             : () => setState(() => _photo = widget.photo))),
                 Expanded(
-                    child: ToolButton(Icons.image_rounded, 'Change', _back)),
+                    child: ToolButton(Icons.image_rounded, tr('Change'), _back)),
               ]),
               const SizedBox(height: 18),
-              BigButton('Find disease',
+              BigButton(tr('Find disease'),
                   icon: Icons.biotech_rounded, onTap: _check),
             ],
           _Step.checking => [
               Semantics(
                 liveRegion: true,
-                child: _heading(look, 'Looking for disease',
-                    'This happens on your phone, without internet.'),
+                child: _heading(look, tr('Looking for disease'),
+                    tr('This happens on your phone, without internet.')),
               ),
-              BigButton('Cancel', kind: ButtonKind.soft, onTap: _cancel),
+              BigButton(tr('Cancel'), kind: ButtonKind.soft, onTap: _cancel),
             ],
           // No "Scan anyway": it could only report no disease.
           _Step.dark => [
-              _warning(look, Icons.dark_mode_rounded, 'This photo is too dark',
-                  'The leaf cannot be seen well enough to check it.'),
-              Text('Take it in daylight or turn on the flash.',
+              _warning(look, Icons.dark_mode_rounded, tr('This photo is too dark'),
+                  tr('The leaf cannot be seen well enough to check it.')),
+              Text(tr('Take it in daylight or turn on the flash.'),
                   style: look.bodyText),
               const SizedBox(height: 22),
-              BigButton('Take another photo',
+              BigButton(tr('Take another photo'),
                   icon: Icons.refresh_rounded, onTap: _back),
             ],
           _Step.blurry => [
-              _warning(look, Icons.blur_on_rounded, 'This photo is blurry',
-                  'The app may miss disease marks.'),
-              Text('Hold the phone steady and move closer to the leaf.',
+              _warning(look, Icons.blur_on_rounded, tr('This photo is blurry'),
+                  tr('The app may miss disease marks.')),
+              Text(tr('Hold the phone steady and move closer to the leaf.'),
                   style: look.bodyText),
               const SizedBox(height: 22),
-              BigButton('Take another photo',
+              BigButton(tr('Take another photo'),
                   icon: Icons.refresh_rounded, onTap: _back),
               const SizedBox(height: 10),
-              BigButton('Scan anyway',
+              BigButton(tr('Scan anyway'),
                   kind: ButtonKind.soft, onTap: _keepBlurry),
             ],
           _Step.failed => [
               _warning(
                   look,
                   Icons.warning_rounded,
-                  'The scan did not finish',
-                  'Your photo is still here. Try again, or restart the app if '
-                      'it keeps happening.'),
-              BigButton('Try again',
+                  tr('The scan did not finish'),
+                  tr('Your photo is still here. Try again, or restart the app if '
+                      'it keeps happening.')),
+              BigButton(tr('Try again'),
                   icon: Icons.refresh_rounded, onTap: _check),
               const SizedBox(height: 10),
-              BigButton('Use another photo',
+              BigButton(tr('Use another photo'),
                   kind: ButtonKind.soft, onTap: _back),
             ],
         },

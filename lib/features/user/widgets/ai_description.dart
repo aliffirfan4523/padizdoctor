@@ -1,3 +1,4 @@
+import '../../../core/l10n/tr.dart';
 import 'package:flutter/material.dart';
 
 import '../../../core/services/ai/descriptions.dart';
@@ -42,28 +43,28 @@ class _AiDescriptionState extends State<AiDescription> {
                 if (descriptions.installed == null)
                   LinkRow(
                       icon: Icons.auto_awesome_rounded,
-                      title: 'AI description',
-                      subtitle: 'Download a model to use it offline',
+                      title: tr('AI description'),
+                      subtitle: tr('Download a model to use it offline'),
                       onTap: () => Navigator.push(
                           context,
                           MaterialPageRoute(
                               builder: (_) => const AiModelScreen())))
                 else if (text != null) ...[
-                  Text('In plain words', style: look.rowTitle),
+                  Text(tr('In plain words'), style: look.rowTitle),
                   const SizedBox(height: 3),
                   Text(text.trim(), style: look.bodyText),
                   const SizedBox(height: 6),
                   Text(
                       descriptions.writing == id
-                          ? 'Writing…'
-                          : 'Written by AI on this phone from the guide. It '
-                              'can be wrong.',
+                          ? tr('Writing…')
+                          : tr('Written by AI on this phone from the guide. It '
+                              'can be wrong.'),
                       style: look.small(14)),
                 ] else
                   BigButton(
                       descriptions.writing == id
-                          ? 'Starting the AI…'
-                          : 'Describe it with AI',
+                          ? tr('Starting the AI…')
+                          : tr('Describe it with AI'),
                       icon: Icons.auto_awesome_rounded,
                       kind: ButtonKind.soft,
                       onTap: busy ? null : () => descriptions.write(widget.guide)),

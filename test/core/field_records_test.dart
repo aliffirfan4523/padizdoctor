@@ -10,6 +10,8 @@ import 'package:padizdoctor/core/utils/crop_stage.dart';
 import 'package:padizdoctor/core/utils/follow_up.dart';
 import 'package:padizdoctor/features/camera_gallery/services/gallery_service.dart';
 import 'package:padizdoctor/features/homepage/screens/homepage_screens.dart';
+import 'package:padizdoctor/features/report/scan_report.dart';
+import 'package:padizdoctor/features/user/screens/detection_analysis_result.dart';
 import 'package:padizdoctor/features/user/widgets/scan_record.dart';
 import 'package:padizdoctor/model/field.dart';
 
@@ -163,6 +165,18 @@ void main() {
       CropStage.ripening,
       CropStage.pastHarvest,
     ]);
+  });
+
+  test('a sent report names the field and how old the crop was', () {
+    final data = scan('${DateTime(2026, 12, 23).millisecondsSinceEpoch}');
+    final report = ScanReport.of(ScanResult.fromData({
+      ...data,
+      'diseases': <String, dynamic>{},
+      'field': north.toJson(),
+    }));
+    expect(report.facts,
+        containsAll([('Field', 'North plot'), ('Crop age', 'Day 52')]));
+    expect(report.message, contains('Field: North plot'));
   });
 
   /// Lets file work finish, which only happens outside the test's fake clock.

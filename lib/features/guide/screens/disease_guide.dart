@@ -1,3 +1,4 @@
+import '../../../core/l10n/tr.dart';
 import 'package:flutter/material.dart';
 
 import '../../../core/theme/look.dart';
@@ -28,7 +29,7 @@ class GuidePage extends StatelessWidget {
           Padding(
             padding: const EdgeInsets.fromLTRB(14, 12, 14, 4),
             child: IconButton(
-              tooltip: 'Back',
+              tooltip: tr('Back'),
               icon: const Icon(Icons.arrow_back_rounded),
               onPressed: () => Navigator.pop(context),
               style: IconButton.styleFrom(
@@ -53,7 +54,7 @@ class GuideListScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => GuidePage(children: [
-        Text('Which one looks like your leaf?',
+        Text(tr('Which one looks like your leaf?'),
             style: Look.of(context).title(31)),
         const SizedBox(height: 18),
         for (final guide in diseaseGuides)
@@ -89,9 +90,9 @@ class GuideScreen extends StatelessWidget {
       Text(guide.name, style: look.title(32)),
       const SizedBox(height: 8),
       Text(guide.description, style: look.bodyText),
-      heading('Symptoms'),
+      heading(tr('Symptoms')),
       BulletList(guide.symptoms),
-      heading('What helps it spread'),
+      heading(tr('What helps it spread')),
       BulletList(guide.spread, color: look.warnIcon),
       const SizedBox(height: 24),
       Container(
@@ -99,18 +100,18 @@ class GuideScreen extends StatelessWidget {
         decoration: BoxDecoration(
             color: look.softBlock, borderRadius: BorderRadius.circular(24)),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Text('What to do', style: look.section.copyWith(fontSize: 20)),
+          Text(tr('What to do'), style: look.section.copyWith(fontSize: 20)),
           const SizedBox(height: 14),
-          method(Icons.spa_rounded, look.green, 'Organic method'),
+          method(Icons.spa_rounded, look.green, tr('Organic method')),
           const SizedBox(height: 14),
           BulletList(guide.care),
           const SizedBox(height: 14),
-          method(Icons.science_rounded, look.blue, 'Chemical method'),
+          method(Icons.science_rounded, look.blue, tr('Chemical method')),
           const SizedBox(height: 14),
           Text(guide.chemical, style: look.bodyText),
         ]),
       ),
-      heading('Easy to confuse with'),
+      heading(tr('Easy to confuse with')),
       for (final other in guide.confusedWith.entries)
         Padding(
           padding: const EdgeInsets.only(bottom: 12),
@@ -122,9 +123,9 @@ class GuideScreen extends StatelessWidget {
           ),
         ),
       const SizedBox(height: 12),
-      Text('Sources: ${guide.source}.', style: look.small(14)),
+      Text(tr('Sources: {s}.', {'s': guide.source}), style: look.small(14)),
       const SizedBox(height: 24),
-      BigButton('Scan a leaf',
+      BigButton(tr('Scan a leaf'),
           icon: Icons.center_focus_strong_rounded,
           onTap: () => startScan(context)),
     ]);

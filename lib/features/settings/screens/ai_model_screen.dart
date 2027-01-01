@@ -1,3 +1,4 @@
+import '../../../core/l10n/tr.dart';
 import 'package:flutter/material.dart';
 
 import '../../../core/services/ai/description_models.dart';
@@ -42,26 +43,26 @@ class _AiModelScreenState extends State<AiModelScreen> {
     final phone = descriptions.phone;
     final choices = descriptions.choices;
     return [
-      Text('AI descriptions', style: look.title(30)),
+      Text(tr('AI descriptions'), style: look.title(30)),
       const SizedBox(height: 10),
       Text(
-          'A small AI model can put a disease guide into plain words and answer '
+          tr('A small AI model can put a disease guide into plain words and answer '
           'questions about padi, without internet. It is optional: scans, '
-          'guides and the library work without it.',
+          'guides and the library work without it.'),
           style: look.bodyText),
       const SizedBox(height: 16),
       if (choices.isEmpty)
         Text(
             phone != null && phone.canRunModels
-                ? 'This phone does not have enough memory for a model.'
-                : 'This phone cannot run a model. It needs Android 11 or '
-                    'newer, 64-bit.',
+                ? tr('This phone does not have enough memory for a model.')
+                : tr('This phone cannot run a model. It needs Android 11 or '
+                    'newer, 64-bit.'),
             style: look.bodyText)
       else ...[
         Text(
-            'This phone has ${(phone!.ramBytes / 1e9).toStringAsFixed(1)} GB '
-            'of memory. Download once, on Wi-Fi if you can, and keep the app '
-            'open until it finishes.',
+            tr(
+                'This phone has {n} GB of memory. Download once, on Wi-Fi if you can, and keep the app open until it finishes.',
+                {'n': (phone!.ramBytes / 1e9).toStringAsFixed(1)}),
             style: look.small()),
         // Suggested first.
         for (final model in choices.reversed) _model(look, model),
@@ -86,25 +87,26 @@ class _AiModelScreenState extends State<AiModelScreen> {
           Text(
               [
                 model.sizeText,
-                if (suggested) 'suggested for this phone',
-                if (installed) 'downloaded',
+                if (suggested) tr('suggested for this phone'),
+                if (installed) tr('downloaded'),
               ].join(', '),
               style: look.small(14)),
           const SizedBox(height: 10),
           if (downloading) ...[
             LinearProgressIndicator(value: descriptions.percent / 100),
             const SizedBox(height: 6),
-            Text('${descriptions.percent}% downloaded', style: look.small(14)),
+            Text(tr('{n}% downloaded', {'n': descriptions.percent}),
+                style: look.small(14)),
             const SizedBox(height: 8),
-            BigButton('Cancel download',
+            BigButton(tr('Cancel download'),
                 kind: ButtonKind.soft, onTap: descriptions.cancelDownload),
           ] else if (installed)
-            BigButton('Remove from this phone',
+            BigButton(tr('Remove from this phone'),
                 kind: ButtonKind.soft,
                 onTap:
                     descriptions.writing == null ? descriptions.delete : null)
           else
-            BigButton('Download ${model.sizeText}',
+            BigButton(tr('Download {size}', {'size': model.sizeText}),
                 kind: suggested ? ButtonKind.main : ButtonKind.soft,
                 onTap: descriptions.downloading == null
                     ? () => descriptions.download(model)
