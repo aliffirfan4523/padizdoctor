@@ -702,4 +702,12 @@ const ms = <String, String>{
       'E-mel set semula gagal dihantar.',
   'No internet. Signing in needs it once. You can use the app as a guest.':
       'Tiada internet. Log masuk memerlukannya sekali. Anda boleh guna aplikasi sebagai tetamu.',
+  'AI explanation':
+      'Penjelasan AI',
+  'This disease in plain words':
+      'Penyakit ini dalam bahasa mudah',
+  'AI model':
+      'Model AI',
+  'The small AI model on this phone writes poor Malay, so this is the guide.':
+      'Model AI kecil dalam telefon ini tidak menulis Bahasa Melayu dengan baik, jadi ini ialah panduan.',
 };

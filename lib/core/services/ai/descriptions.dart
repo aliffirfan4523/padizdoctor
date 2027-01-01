@@ -48,6 +48,10 @@ class Descriptions extends ChangeNotifier {
   List<DescriptionModel> get choices =>
       phone == null ? const [] : modelsFor(phone!);
 
+  /// The smallest model writes Malay that cannot be understood.
+  bool get canExplain =>
+      !(appLanguage == AppLanguage.ms && installed?.family == ModelFamily.qwen);
+
   Future<void>? _loaded;
   Future<void> load() => _loaded ??= _load();
 

@@ -416,7 +416,7 @@ class _ResultViewState extends State<ResultView> {
           PillTab(tr('Guide'), onTap: () => openGuide(context, guide)),
       ]),
       const SizedBox(height: 20),
-      if (guide != null) AiDescription(guide),
+      if (guide != null) AiDescription(guide, photo: scanImageProvider(scan.photo)),
       if (_symptoms)
         Text(disease.symptoms.isEmpty ? tr('No symptoms saved.') : disease.symptoms,
             style: look.bodyText)
